@@ -189,7 +189,7 @@ export async function offerRoutes(app: FastifyInstance) {
         after: { status: 'offered', section: section.code, reply_by: body.reply_by, payable_paise: plan.payable_paise, scholarship: body.scholarship_code ?? null },
       })
       await publish(db, 'offer_made', { type: 'application', id: a.id }, { application_no: a.application_no, section: section.code, reply_by: body.reply_by })
-      return offerView(db, a)
+      return offerView(db, await loadApp(db, no))
     })
   })
 

@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url'
 import { ownerPool } from './pool.js'
 import { hashPassword } from '../lib/password.js'
 import { seedMasters } from './seed-masters.js'
+import { seedAdmissions } from './seed-admissions.js'
 
 // Demo data from the PRD case study. Illustrative names; development only.
 export const DEMO_PASSWORD = 'campus-demo-2026'
@@ -49,6 +50,7 @@ export async function seed() {
       )
     }
     const masters = await seedMasters(db, orgId)
+    const admissions = await seedAdmissions(db, orgId)
     // A second institution, used to prove tenant isolation.
     const other = await db.query(
       `INSERT INTO organization (name, slug) VALUES ('Narmada Skills Academy', 'narmada')
@@ -69,6 +71,7 @@ export async function seed() {
     await db.query('COMMIT')
     console.log(`seeded ${USERS.length} demo users. Password for all: ${DEMO_PASSWORD}`)
     console.log(masters ? 'seeded the DCA January 2027 master data' : 'master data already present')
+    console.log(admissions ? 'seeded admissions: APP-2026-0187 and DCA-B with 33 enrolled' : 'admissions already present')
   } catch (e) {
     await db.query('ROLLBACK')
     throw e

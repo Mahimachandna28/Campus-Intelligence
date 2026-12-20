@@ -30,7 +30,7 @@ export async function seedMasters(db: pg.PoolClient, orgId: string) {
        ('CTT', 'Certificate in Tally and Taxation', 'Commerce', 6, 16)`)
   const intake = await one(
     `INSERT INTO intake (programme_id, code, starts_on, applications_open_on, applications_close_on, status)
-     VALUES ($1, '2027-01', '2027-01-04', '2026-10-01', '2026-12-20', 'open') RETURNING id`, [dca])
+     VALUES ($1, '2027-01', '2027-01-04', '2026-10-01', '2026-12-31', 'open') RETURNING id`, [dca])
   await db.query(`INSERT INTO section (intake_id, code, capacity) VALUES ($1, 'DCA-A', 60), ($1, 'DCA-B', 40)`, [intake])
 
   // Rooms. Lab 2 has 30 seats: the reason Section B's lab must split at 34 (PRD §3.4).

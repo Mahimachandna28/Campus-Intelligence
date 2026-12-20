@@ -134,6 +134,7 @@ export async function setStatus(db: Db, app: AppRow, to: Status, allowedFrom: re
     [app.id, to, ...cols.map((c) => extra[c])],
   )
   app.status = to
+  app.version += 1
 }
 
 /** Document as staff see it, with a five-minute link to the file. */

@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { FastifyInstance } from 'fastify'
-import { ACCOUNTS, REGISTRAR, signIn, testApp } from './helpers.js'
+import { ownerPool } from '../src/db/pool.js'
+import { ACCOUNTS, ADMISSIONS, REGISTRAR, signIn, testApp } from './helpers.js'
 
 // The seeded master data reproduces the PRD case study (§3, T-02).
 let app: FastifyInstance
@@ -44,5 +45,40 @@ describe('seeded case study: DCA January 2027', () => {
 
   it('a 5-day week of 6 slots', async () => {
     expect((await get('/api/v1/masters/time-slots?page_size=100')).items.filter((s: { day: number }) => s.day <= 5)).toHaveLength(30)
+  })
+})
+
+describe('seeded case study: Riya Verma, APP-2026-0187 (PRD §3.2, §6.1 D)', () => {
+  const post = (cookie: string, url: string, payload: object | undefined, version: number) =>
+    app.inject({ method: 'POST', url, headers: { cookie, 'if-match': String(version) }, ...(payload ? { payload } : {}) })
+
+  it('documents verified, eligible, offered in DCA-B with 3 free seats, enrolled as STU-27-0034 with 34 in the section', async () => {
+    const officer = (await signIn(app, ADMISSIONS)).cookie
+    const no = 'APP-2026-0187'
+    let a = await get(`/api/v1/applications/${no}`, officer)
+    expect(a.next_action).toBe('Verify 1 document')
+    const tc = a.documents.find((d: { kind: string }) => d.kind === 'transfer_certificate')
+    a = (await post(officer, `/api/v1/applications/${no}/documents/${tc.id}/verify`, { fields: {} }, tc.version)).json()
+    a = (await post(officer, `/api/v1/applications/${no}/check-eligibility`, undefined, a.version)).json()
+    expect(a.status).toBe('eligible')
+    expect(a.eligibility.results.map((r: { explanation: string }) => r.explanation)).toContain('Class 12: 71.4%, minimum 50%.')
+    a = (await post(officer, `/api/v1/applications/${no}/recommend`, undefined, a.version)).json()
+
+    const sectionB = (await get('/api/v1/masters/sections')).items.find((s: { code: string }) => s.code === 'DCA-B')
+    expect(await get(`/api/v1/sections/${sectionB.id}/seats`)).toMatchObject({ capacity: 40, enrolled: 33, held: 4, free: 3 })
+
+    const fs = (await get(`/api/v1/fee-structures?programme_id=${a.programme_id}&status=approved`, (await signIn(app, ACCOUNTS)).cookie)).items[0]
+    const replyBy = new Date(Date.now() + 2 * 86_400_000).toISOString()
+    const o = (await post(registrar, `/api/v1/applications/${no}/offer`, { section_id: sectionB.id, reply_by: replyBy, fee_structure_id: fs.id, scholarship_code: 'MERIT-10' }, a.version)).json()
+    expect(o.section).toBe('DCA-B')
+    expect([o.fee_plan.total_paise, o.fee_plan.scholarship_paise, o.fee_plan.payable_paise].map((p: number) => p / 100)).toEqual([62000, 4800, 57200])
+    expect((await get(`/api/v1/sections/${sectionB.id}/seats`)).free).toBe(2)
+
+    a = (await post(officer, `/api/v1/applications/${no}/accept`, undefined, o.application.version)).json()
+    await ownerPool.query(`UPDATE fee_plan_instalment i SET paid_paise = amount_paise FROM fee_plan p WHERE p.id = i.fee_plan_id AND p.application_id = $1 AND i.seq = 1`, [a.id])
+    const en = await post(registrar, `/api/v1/applications/${no}/enroll`, undefined, a.version)
+    a = en.json()
+    expect(a.student_no).toBe('STU-27-0034')
+    expect((await get(`/api/v1/sections/${sectionB.id}/seats`)).enrolled).toBe(34)
   })
 })
