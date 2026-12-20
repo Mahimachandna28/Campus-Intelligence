@@ -10,6 +10,7 @@ import { rateLimitPlugin } from './lib/rate-limit.js'
 import { jobRoutes } from './lib/jobs.js'
 import { adminRoutes } from './modules/admin/index.js'
 import { masterDataRoutes } from './modules/masters/index.js'
+import { feeStructureRoutes } from './modules/fees/structures.js'
 
 export async function buildApp(opts: { logger?: boolean } = {}): Promise<FastifyInstance> {
   const app = Fastify({
@@ -51,6 +52,7 @@ export async function buildApp(opts: { logger?: boolean } = {}): Promise<Fastify
   await app.register(jobRoutes)
   await app.register(adminRoutes)
   await app.register(masterDataRoutes)
+  await app.register(feeStructureRoutes)
 
   app.get('/api/v1/health', { config: { access: 'public' } }, async () => ({ status: 'ok', time: new Date().toISOString() }))
 
