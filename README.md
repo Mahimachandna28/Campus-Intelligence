@@ -70,6 +70,32 @@ rebuilt on every run. CI runs the same tests on every push.
 The API connects as `campus_app`, a role that owns nothing and cannot bypass
 row-level security. Migrations and the seed run as the owner role.
 
+## Master data (Phase 2)
+
+The Setup screen (`/app/setup`) and `/api/v1/masters/{kind}` hold what every
+module stands on. The seed loads the PRD case study: DCA January 2027,
+sections DCA-A (60) and DCA-B (40), Lab 1 and Lab 2 (30 seats each), the
+Seminar Hall (120) and the Auditorium (200), six term-1 courses including the
+2-hour Database laboratory, Dr. Neha Kulkarni, Arjun Rao, Leena D'Souza (not
+qualified for databases), a 5 × 6 week, the approved fee structure, the
+MERIT-10 scholarship and the eligibility rules.
+
+| PRD rule | Where it lives |
+|---|---|
+| One description per kind gives list, read, create, change, history and events | `src/modules/masters/spec.ts`, `engine.ts`, `resources.ts` |
+| A link to another institution's record is refused as missing (foreign keys ignore row-level security) | `checkRefs` in `src/modules/masters/engine.ts` |
+| CSV import is all or nothing, with a dry run and problems by spreadsheet row | `src/lib/csv.ts`, `src/modules/masters/import.ts` |
+| Fee plan in paise, whole rupees, the last instalment takes the difference | `src/modules/fees/plan.ts` |
+| Fee structures: accounts prepare, the finance head approves, never the same person; approved ones are frozen | `src/modules/fees/structures.ts`, `migrations/013_fee_structures.sql` |
+| Eligibility and scholarship rules carry a source and dates; approved versions cannot overlap | `src/modules/rules/index.ts`, `migrations/014_rules.sql` |
+| Time slots on one day cannot overlap | `migrations/012_time_slots.sql` |
+| Database rule refusals become clear 409 / 422 errors | `src/lib/db-errors.ts` |
+
+Try it: sign in as Farida Sheikh (accounts), open Setup → Fee structures, and
+the live plan shows ₹62,000 − ₹4,800 = ₹57,200 in ₹28,600, ₹14,300 and ₹14,300.
+Save a draft for DCA 2027-01, then sign in as Rakesh Jain (finance head) to
+approve it.
+
 ## Design language: "One Thread"
 
 Midnight ink and warm paper, marigold for the student record, teal for healthy flow,
@@ -83,10 +109,10 @@ repaired). Everything respects `prefers-reduced-motion`.
 
 - [x] Phase 0: monorepo, front-end design system, local services
 - [x] Phase 1: sign-in, roles, tenant isolation, audit, API conventions, outbox and jobs, Admin & audit screen (CI-S8)
-- [ ] Phase 2: master data (programmes, sections, rooms, teachers, courses, fee structures)
+- [x] Phase 2: master data by form or CSV, fee structures with a live plan, eligibility and scholarship rules, Setup screen
 - [ ] Phases 3–11: see the implementation plan
 
-Screens other than the overview and Admin & audit are animated placeholders that
+Screens other than the overview, Setup and Admin & audit are animated placeholders that
 describe what each module will do. All data is illustrative seed data from the PRD
 case study.
 
@@ -95,4 +121,9 @@ case study.
 - Rate limits are kept in memory, which is right for one API container only.
 - Invited users cannot set a password yet; the invitation e-mail arrives with
   ParentConnect's e-mail adapter in Phase 7.
+- Master lists show up to 100 records per kind on the Setup screen; the API pages
+  beyond that, the screen does not yet.
+- A CSV row cannot refer to a record created earlier in the same file (import
+  programmes before their intakes).
+- Teacher unavailability cannot be deleted yet; change its times instead.
 - A second factor for administrators is planned for the pilot stage (PRD §15.1).
