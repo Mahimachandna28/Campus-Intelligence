@@ -4,6 +4,7 @@ import { ZodError } from 'zod'
 import { ApiError } from './lib/errors.js'
 import { authPlugin } from './auth/plugin.js'
 import { authRoutes } from './auth/routes.js'
+import { csrfPlugin } from './lib/csrf.js'
 
 export async function buildApp(opts: { logger?: boolean } = {}): Promise<FastifyInstance> {
   const app = Fastify({
@@ -37,6 +38,7 @@ export async function buildApp(opts: { logger?: boolean } = {}): Promise<Fastify
     reply.status(404).send({ error: { code: 'NOT_FOUND', message: 'Not found.', fields: [], request_id: req.id } })
   })
 
+  await app.register(csrfPlugin)
   await app.register(authPlugin)
   await app.register(authRoutes)
 
