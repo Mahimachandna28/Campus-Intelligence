@@ -15,6 +15,7 @@ import {
   Search,
   LogOut,
   Activity,
+  Database,
 } from 'lucide-react'
 import { useSession } from '../lib/session'
 import { EVENT_STREAM } from '../lib/mock'
@@ -30,6 +31,7 @@ export const NAV = [
   { to: '/app/campus', label: 'Campus desk', icon: Building2, hue: '#FF8A5B', perms: ['booking.request', 'booking.approve'] },
   { to: '/app/policies', label: 'Policies', icon: BookOpenText, hue: '#FFD166', perms: ['policy.ask'] },
   { to: '/app/placement', label: 'Placement', icon: Briefcase, hue: '#F78FB3', perms: ['placement.manage'] },
+  { to: '/app/setup', label: 'Setup', icon: Database, hue: '#3DDBD9', perms: ['masters.read', 'fee_plan.read'] },
   { to: '/app/admin', label: 'Admin & audit', icon: ShieldCheck, hue: '#8F93A3', perms: ['user.manage', 'audit.read'] },
 ] as { to: string; label: string; icon: typeof LayoutDashboard; hue: string; perms: string[] }[]
 
