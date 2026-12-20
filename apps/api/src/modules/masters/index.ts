@@ -2,10 +2,14 @@ import type { FastifyInstance } from 'fastify'
 import { can } from '../../auth/permissions.js'
 import { withTx } from '../../db/tx.js'
 import { masterRoutes } from './engine.js'
+import { importRoutes } from './import.js'
 import { MASTERS } from './resources.js'
 
 export async function masterDataRoutes(app: FastifyInstance) {
-  for (const spec of MASTERS) await app.register(masterRoutes(spec))
+  for (const spec of MASTERS) {
+    await app.register(masterRoutes(spec))
+    await app.register(importRoutes(spec))
+  }
 
   /** GET /api/v1/masters: what the Setup screen shows on its tabs, with counts. */
   app.get('/api/v1/masters', { config: { access: 'masters.read' } }, async (req) => {
