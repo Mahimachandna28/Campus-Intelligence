@@ -63,7 +63,10 @@ async function toBody(db: Db, spec: MasterSpec, row: CsvRow): Promise<{ body?: R
       const lookup = csv.lookups?.[field]
       const name = lookup ? lookup.from.join(' + ') : field
       // A value already reported as unreadable is not reported again as missing.
-      if (!problems.some((p) => p.field === name)) add(name, i.message)
+      if (problems.some((p) => p.field === name)) continue
+      // "kitchen" should be one of: classroom, laboratory, … reads better than the validator's text.
+      const allowed = (i as { values?: unknown[] }).values
+      add(name, i.code === 'invalid_value' && allowed ? `"${row.values[field] ?? ''}" should be one of: ${allowed.join(', ')}` : i.message)
     }
   }
   return parsed.success && !problems.length ? { body: parsed.data as Record<string, unknown>, problems } : { problems }

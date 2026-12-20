@@ -133,6 +133,7 @@ describe('CSV import, all or nothing (PRD §5.1)', () => {
     expect(err.code).toBe('BAD_ROWS')
     expect(err.rows.map((r: { line: number }) => r.line)).toEqual([3, 4, 4, 5])
     expect(err.fields[0].name).toBe('row 3 · capacity')
+    expect(err.rows[2]).toEqual({ line: 4, field: 'type', problem: '"kitchen" should be one of: classroom, laboratory, hall, auditorium, office' })
     const list = (await get(registrar, '/api/v1/masters/rooms?q=CSV-')).json()
     expect(list.items).toHaveLength(0)
   })
