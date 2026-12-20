@@ -9,6 +9,7 @@ import AdminPage from './app/admin/AdminPage'
 import SetupPage from './app/setup/SetupPage'
 import BoardPage from './app/admissions/BoardPage'
 import ApplicationPage from './app/admissions/ApplicationPage'
+import ApplyPage from './pages/ApplyPage'
 import { Cursor } from './components/fx/Cursor'
 import { Grain } from './components/fx/Grain'
 import { SessionProvider } from './lib/session'
@@ -21,6 +22,7 @@ function Routed() {
       <Routes location={loc} key={top}>
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/apply/:org" element={<ApplyPage />} />
         <Route path="/app" element={<Shell />}>
           <Route index element={<Overview />} />
           <Route path="admin" element={<AdminPage />} />
