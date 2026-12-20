@@ -1,0 +1,41 @@
+import Fastify, { type FastifyInstance } from 'fastify'
+import { randomBytes } from 'node:crypto'
+import { ZodError } from 'zod'
+import { ApiError } from './lib/errors.js'
+
+export async function buildApp(opts: { logger?: boolean } = {}): Promise<FastifyInstance> {
+  const app = Fastify({
+    logger: opts.logger ?? true,
+    // Links every log line and audit event to one request (PRD §11.1 request_id).
+    genReqId: () => `req_${randomBytes(6).toString('hex')}`,
+    requestIdHeader: false,
+  })
+
+  app.addHook('onSend', async (req, reply) => {
+    reply.header('x-request-id', req.id)
+  })
+
+  app.setErrorHandler((err, req, reply) => {
+    if (err instanceof ApiError) {
+      return reply.status(err.status).send({ error: { code: err.code, message: err.message, fields: err.fields, request_id: req.id, ...err.extra } })
+    }
+    if (err instanceof ZodError) {
+      const fields = err.issues.map((i) => ({ name: i.path.join('.') || '(body)', problem: i.message }))
+      return reply.status(400).send({ error: { code: 'BAD_REQUEST', message: 'The request could not be understood.', fields, request_id: req.id } })
+    }
+    const e = err as { statusCode?: number; message: string }
+    if (e.statusCode && e.statusCode < 500) {
+      return reply.status(e.statusCode).send({ error: { code: 'BAD_REQUEST', message: e.message, fields: [], request_id: req.id } })
+    }
+    req.log.error(err)
+    return reply.status(500).send({ error: { code: 'INTERNAL', message: 'Something went wrong. Please try again.', fields: [], request_id: req.id } })
+  })
+
+  app.setNotFoundHandler((req, reply) => {
+    reply.status(404).send({ error: { code: 'NOT_FOUND', message: 'Not found.', fields: [], request_id: req.id } })
+  })
+
+  app.get('/api/v1/health', async () => ({ status: 'ok', time: new Date().toISOString() }))
+
+  return app
+}
