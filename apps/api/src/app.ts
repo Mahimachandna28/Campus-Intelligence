@@ -7,6 +7,7 @@ import { authRoutes } from './auth/routes.js'
 import { csrfPlugin } from './lib/csrf.js'
 import { rateLimitPlugin } from './lib/rate-limit.js'
 import { jobRoutes } from './lib/jobs.js'
+import { adminRoutes } from './modules/admin/index.js'
 
 export async function buildApp(opts: { logger?: boolean } = {}): Promise<FastifyInstance> {
   const app = Fastify({
@@ -45,6 +46,7 @@ export async function buildApp(opts: { logger?: boolean } = {}): Promise<Fastify
   await app.register(rateLimitPlugin)
   await app.register(authRoutes)
   await app.register(jobRoutes)
+  await app.register(adminRoutes)
 
   app.get('/api/v1/health', { config: { access: 'public' } }, async () => ({ status: 'ok', time: new Date().toISOString() }))
 
