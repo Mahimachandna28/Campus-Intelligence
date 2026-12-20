@@ -40,6 +40,14 @@ const P = {
   'policy.approve': ['registrar'],
   'guardian_contact.read': ['admissions_officer', 'accounts_officer', 'registrar'],
   'guardian.portal': ['guardian'],
+  // Master data (PRD §5.1): programmes, sections, rooms, teachers, courses, slots.
+  'masters.read': ['registrar', 'admissions_officer', 'accounts_officer', 'finance_head', 'timetable_coordinator', 'head_of_department', 'campus_administrator', 'system_administrator'],
+  'masters.manage': ['system_administrator', 'registrar'],
+  // Fee structures: accounts prepare, the finance head approves (two people).
+  'fee_structure.manage': ['accounts_officer'],
+  'fee_structure.approve': ['finance_head'],
+  // Eligibility and scholarship rules are approved settings with a source and date.
+  'rules.approve': ['registrar'],
   'user.manage': ['system_administrator'],
   'audit.read': ['system_administrator', 'registrar'],
   'export.run': ['registrar', 'finance_head', 'head_of_department'],
