@@ -8,7 +8,8 @@
     "typecheck": "tsc --noEmit",
     "migrate": "tsx src/db/migrate.ts",
     "db:setup": "tsx src/db/setup-dev.ts",
-    "seed": "tsx src/db/seed.ts"
+    "seed": "tsx src/db/seed.ts",
+    "worker": "tsx src/worker/worker.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
