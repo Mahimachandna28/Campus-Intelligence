@@ -11,6 +11,8 @@ export default async function setup() {
   const { migrate } = await import('../src/db/migrate.js')
   const { seed } = await import('../src/db/seed.js')
   await migrate(() => {})
+  // The app role is created without a login by the migration; tests sign in with a known password.
+  await ownerPool.query(`ALTER ROLE campus_app LOGIN PASSWORD 'campus_app'`)
   await seed()
   await ownerPool.end()
 }
