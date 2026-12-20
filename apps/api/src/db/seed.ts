@@ -55,6 +55,12 @@ export async function seed() {
        ON CONFLICT (slug) DO UPDATE SET name = EXCLUDED.name RETURNING id`,
     )
     await db.query(
+      `INSERT INTO app_user (organization_id, email, full_name, roles, status)
+       VALUES ($1, 'system@narmada.example', 'System', '{system}', 'disabled')
+       ON CONFLICT (organization_id, email) DO NOTHING`,
+      [other.rows[0].id],
+    )
+    await db.query(
       `INSERT INTO app_user (organization_id, email, full_name, roles, password_hash, status)
        VALUES ($1, 'registrar@narmada.example', 'Meera Joshi', '{registrar}', $2, 'active')
        ON CONFLICT (organization_id, email) DO UPDATE SET password_hash = EXCLUDED.password_hash`,

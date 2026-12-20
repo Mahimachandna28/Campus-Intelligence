@@ -3,6 +3,7 @@ import { ownerPool } from '../db/pool.js'
 import { withTx } from '../db/tx.js'
 import { handlersFor, jobHandler, type Job, type OutboxEvent } from './registry.js'
 import { sweepExpiredHolds } from '../modules/admissions/offers.js'
+import { systemUser } from '../db/system-user.js'
 
 /**
  * Background worker (PRD §8, §14.1): the same code, started in worker mode.
@@ -10,16 +11,6 @@ import { sweepExpiredHolds } from '../modules/admissions/offers.js'
  * Claiming uses the owner connection (it spans organizations); every handler
  * then runs as the application role inside that organization's tenant.
  */
-
-const systemUsers = new Map<string, string>()
-export async function systemUser(orgId: string) {
-  if (!systemUsers.has(orgId)) {
-    const { rows } = await ownerPool.query(`SELECT id FROM app_user WHERE organization_id = $1 AND 'system' = ANY(roles) LIMIT 1`, [orgId])
-    if (!rows[0]) throw new Error(`Organization ${orgId} has no system user`)
-    systemUsers.set(orgId, rows[0].id)
-  }
-  return systemUsers.get(orgId)!
-}
 
 /** Delivers up to `limit` events to their subscribers. Returns how many were handled. */
 export async function deliverEvents(limit = 20): Promise<number> {
