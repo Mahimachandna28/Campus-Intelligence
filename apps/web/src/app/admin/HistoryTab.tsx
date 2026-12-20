@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useCallback, useEffect, useState } from 'react'
-import { ChevronDown, Loader2, AlertTriangle, LogIn, LogOut, UserPlus, UserCog, UserX, Pencil } from 'lucide-react'
+import { ChevronDown, Loader2, AlertTriangle, LogIn, LogOut, UserPlus, UserCog, UserX, UserCheck, Pencil } from 'lucide-react'
 import { api } from '../../lib/api'
 import type { AuditEvent, Page } from './types'
 
@@ -16,6 +16,7 @@ const ICON: Record<string, typeof LogIn> = {
   'user.invite': UserPlus,
   'user.change_role': UserCog,
   'user.disable': UserX,
+  'user.enable': UserCheck,
 }
 
 const HUE: Record<string, string> = { session: '#3DDBD9', user: '#FFB020' }
@@ -153,6 +154,10 @@ function describe(e: AuditEvent) {
       return `changed a role to ${String((e.after?.roles as string[] | undefined)?.join(', ') ?? '').replace(/_/g, ' ')}`
     case 'user.disable':
       return 'disabled a person'
+    case 'user.enable':
+      return 'let a person sign in again'
+    case 'user.update':
+      return `changed ${Object.keys(e.after ?? {}).join(', ').replace(/_/g, ' ')}`
     default:
       return e.action.replace('.', ' · ').replace(/_/g, ' ')
   }
