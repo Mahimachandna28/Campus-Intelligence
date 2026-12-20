@@ -108,3 +108,57 @@ describe('master data (PRD §5.1)', () => {
     expect(rooms.can_manage).toBe(false)
   })
 })
+
+describe('CSV import, all or nothing (PRD §5.1)', () => {
+  const upload = (cookie: string, path: string, csv: string, dry_run = false) =>
+    app.inject({ method: 'POST', url: `/api/v1/masters/${path}/import`, headers: { cookie, 'idempotency-key': randomUUID() }, payload: { csv, dry_run } })
+
+  it('offers a template with the expected columns', async () => {
+    const res = await get(registrar, '/api/v1/masters/rooms/template')
+    expect(res.headers['content-type']).toContain('text/csv')
+    expect(res.body.split('\r\n')[0]).toBe('code,name,type,capacity,equipment,building,bookable')
+  })
+
+  it('reports every bad row with its line and saves nothing', async () => {
+    const csv = [
+      'code,name,type,capacity,equipment,bookable',
+      'CSV-1,Good room,classroom,40,projector,yes',
+      'CSV-2,Bad capacity,classroom,forty,,yes',
+      'CSV-3,Bad type,kitchen,10,,maybe',
+      'TST-R1,Already exists,classroom,10,,no',
+    ].join('\n')
+    const res = await upload(registrar, 'rooms', csv)
+    expect(res.statusCode).toBe(422)
+    const err = res.json().error
+    expect(err.code).toBe('BAD_ROWS')
+    expect(err.rows.map((r: { line: number }) => r.line)).toEqual([3, 4, 4, 5])
+    expect(err.fields[0].name).toBe('row 3 · capacity')
+    const list = (await get(registrar, '/api/v1/masters/rooms?q=CSV-')).json()
+    expect(list.items).toHaveLength(0)
+  })
+
+  it('a dry run checks everything, including database rules, then saves nothing', async () => {
+    const csv = 'code,name,type,capacity,equipment\nCSV-L1,Lab one,laboratory,30,computers;projector\n'
+    const dry = await upload(registrar, 'rooms', csv, true)
+    expect(dry.statusCode).toBe(200)
+    expect(dry.json()).toMatchObject({ dry_run: true, rows: 1, created: 1 })
+    expect((await get(registrar, '/api/v1/masters/rooms?q=CSV-L1')).json().items).toHaveLength(0)
+
+    const real = await upload(registrar, 'rooms', csv)
+    expect(real.statusCode).toBe(201)
+    const room = (await get(registrar, '/api/v1/masters/rooms?q=CSV-L1')).json().items[0]
+    expect(room.equipment).toEqual(['computers', 'projector'])
+  })
+
+  it('turns readable codes into links and names the column when one is missing', async () => {
+    const csv = 'programme_code,intake_code,code,capacity\nTST-BA,2027-07,A,60\nTST-BA,2031-01,B,40\n'
+    const res = await upload(registrar, 'sections', csv)
+    expect(res.statusCode).toBe(422)
+    expect(res.json().error.rows).toEqual([{ line: 3, field: 'programme_code + intake_code', problem: 'no intake "TST-BA 2031-01"' }])
+  })
+
+  it('refuses unknown columns and needs the manage permission', async () => {
+    expect((await upload(registrar, 'rooms', 'code,colour\nX,red\n')).json().error.code).toBe('UNKNOWN_COLUMN')
+    expect((await upload(admissions, 'rooms', 'code\nX\n')).statusCode).toBe(403)
+  })
+})
