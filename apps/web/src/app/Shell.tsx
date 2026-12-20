@@ -131,11 +131,12 @@ export default function Shell() {
       </div>
 
       {/* Mobile tab bar */}
-      <nav className="fixed inset-x-3 bottom-3 z-40 flex justify-around rounded-3xl glass p-2 md:hidden">
-        {items.slice(0, 5).map((n) => {
+      {/* Every desk the role has, in a bar that scrolls sideways when there are more than fit. */}
+      <nav className="fixed inset-x-3 bottom-3 z-40 flex snap-x gap-1 overflow-x-auto rounded-3xl glass p-2 [scrollbar-width:none] md:hidden">
+        {items.map((n) => {
           const active = current.to === n.to
           return (
-            <NavLink key={n.to} to={n.to} end={n.to === '/app'} className="relative flex h-12 w-12 items-center justify-center rounded-2xl">
+            <NavLink key={n.to} to={n.to} end={n.to === '/app'} aria-label={n.label} className="relative flex h-12 w-12 shrink-0 snap-start items-center justify-center rounded-2xl" style={{ flexGrow: items.length <= 6 ? 1 : 0 }}>
               {active && <motion.span layoutId="mob-active" className="absolute inset-0 rounded-2xl" style={{ background: n.hue }} transition={{ type: 'spring', stiffness: 400, damping: 30 }} />}
               <n.icon size={20} className={`relative ${active ? 'text-ink' : 'text-paper/70'}`} />
             </NavLink>
