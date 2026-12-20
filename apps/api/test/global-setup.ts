@@ -1,0 +1,16 @@
+// Fresh schema and demo data before the test run.
+export default async function setup() {
+  process.env.DATABASE_URL ??= 'postgres://campus:campus@localhost:5432/campus_test'
+  const { ownerPool } = await import('../src/db/pool.js')
+  await ownerPool.query(`DO $$ DECLARE r record; BEGIN
+    FOR r IN SELECT tablename FROM pg_tables WHERE schemaname = 'public' LOOP
+      EXECUTE format('DROP TABLE IF EXISTS %I CASCADE', r.tablename);
+    END LOOP;
+    DROP FUNCTION IF EXISTS current_org, current_actor, touch_row, auth_find_user, auth_session CASCADE;
+  END $$`)
+  const { migrate } = await import('../src/db/migrate.js')
+  const { seed } = await import('../src/db/seed.js')
+  await migrate(() => {})
+  await seed()
+  await ownerPool.end()
+}
