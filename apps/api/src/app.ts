@@ -8,6 +8,9 @@ import { authRoutes } from './auth/routes.js'
 import { csrfPlugin } from './lib/csrf.js'
 import { rateLimitPlugin } from './lib/rate-limit.js'
 import { jobRoutes } from './lib/jobs.js'
+import { fileRoutes } from './lib/files.js'
+import multipart from '@fastify/multipart'
+import { MAX_FILE_BYTES } from './lib/storage.js'
 import { adminRoutes } from './modules/admin/index.js'
 import { masterDataRoutes } from './modules/masters/index.js'
 import { feeStructureRoutes } from './modules/fees/structures.js'
@@ -51,6 +54,8 @@ export async function buildApp(opts: { logger?: boolean } = {}): Promise<Fastify
   await app.register(rateLimitPlugin)
   await app.register(authRoutes)
   await app.register(jobRoutes)
+  await app.register(multipart, { limits: { fileSize: MAX_FILE_BYTES, files: 1, fields: 10 } })
+  await app.register(fileRoutes)
   await app.register(adminRoutes)
   await app.register(masterDataRoutes)
   await app.register(feeStructureRoutes)

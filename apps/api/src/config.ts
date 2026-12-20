@@ -11,7 +11,14 @@ const Env = z.object({
   SESSION_HOURS: z.coerce.number().default(10),
   COOKIE_SECURE: z.enum(['true', 'false']).default('false'),
   WEB_ORIGIN: z.string().default('http://localhost:5173'),
+  // Uploaded documents. A folder in development; S3-compatible storage later.
+  STORAGE_DIR: z.string().default('.storage'),
+  // Signs short-lived file links. Must be set to a long random value in production.
+  FILE_SIGNING_SECRET: z.string().min(16).default('dev-only-file-signing-secret'),
 })
 
 export const config = Env.parse(process.env)
+if (config.NODE_ENV === 'production' && config.FILE_SIGNING_SECRET.startsWith('dev-only')) {
+  throw new Error('Set FILE_SIGNING_SECRET in production.')
+}
 export type Config = typeof config
