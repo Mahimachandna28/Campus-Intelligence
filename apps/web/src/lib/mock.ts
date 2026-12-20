@@ -9,6 +9,10 @@ export type RoleKey =
   | 'timetable_coordinator'
   | 'head_of_department'
   | 'guardian'
+  | 'system_administrator'
+
+// Demo sign-in cards. Emails match the API seed (apps/api/src/db/seed.ts).
+export const DEMO_PASSWORD = 'campus-demo-2026'
 
 export const ROLES: {
   key: RoleKey
@@ -16,13 +20,15 @@ export const ROLES: {
   title: string
   line: string
   hue: string
+  email: string
 }[] = [
-  { key: 'registrar', person: 'Dr. Alok Trivedi', title: 'Registrar', line: 'Approve offers, timetables and policies', hue: '#FFB020' },
-  { key: 'admissions_officer', person: 'Ritu Saxena', title: 'Admissions', line: 'Enquiries, documents, recommendations', hue: '#3DDBD9' },
-  { key: 'accounts_officer', person: 'Farida Sheikh', title: 'Accounts', line: 'Statements, matching, receipts', hue: '#7EE081' },
-  { key: 'timetable_coordinator', person: 'Manoj Patel', title: 'Timetable', line: 'Drafts, clashes and repairs', hue: '#B79CFF' },
-  { key: 'head_of_department', person: 'Dr. Neha Kulkarni', title: 'Head of Dept.', line: 'Fair teaching load', hue: '#FF8A5B' },
-  { key: 'guardian', person: 'Sanjay Kumar Verma', title: 'Guardian', line: 'Notices and fees for Riya', hue: '#FF5D5D' },
+  { key: 'registrar', person: 'Dr. Alok Trivedi', title: 'Registrar', line: 'Approve offers, timetables and policies', hue: '#FFB020', email: 'alok@malwainstitute.example' },
+  { key: 'admissions_officer', person: 'Ritu Saxena', title: 'Admissions', line: 'Enquiries, documents, recommendations', hue: '#3DDBD9', email: 'ritu@malwainstitute.example' },
+  { key: 'accounts_officer', person: 'Farida Sheikh', title: 'Accounts', line: 'Statements, matching, receipts', hue: '#7EE081', email: 'farida@malwainstitute.example' },
+  { key: 'timetable_coordinator', person: 'Manoj Patel', title: 'Timetable', line: 'Drafts, clashes and repairs', hue: '#B79CFF', email: 'manoj@malwainstitute.example' },
+  { key: 'head_of_department', person: 'Dr. Neha Kulkarni', title: 'Head of Dept.', line: 'Fair teaching load', hue: '#FF8A5B', email: 'neha@malwainstitute.example' },
+  { key: 'guardian', person: 'Sanjay Kumar Verma', title: 'Guardian', line: 'Notices and fees for Riya', hue: '#FF5D5D', email: 'sanjay@guardian.example' },
+  { key: 'system_administrator', person: 'P. Nair', title: 'Administrator', line: 'Users, access and audit history', hue: '#C9CCD6', email: 'admin@malwainstitute.example' },
 ]
 
 export const MODULES = [
