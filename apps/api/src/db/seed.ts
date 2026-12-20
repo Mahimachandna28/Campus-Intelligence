@@ -1,0 +1,78 @@
+import { fileURLToPath } from 'node:url'
+import { ownerPool } from './pool.js'
+import { hashPassword } from '../lib/password.js'
+
+// Demo data from the PRD case study. Illustrative names; development only.
+export const DEMO_PASSWORD = 'campus-demo-2026'
+
+const USERS: [string, string, string[], string?][] = [
+  ['ritu@malwainstitute.example', 'Ritu Saxena', ['admissions_officer']],
+  ['alok@malwainstitute.example', 'Dr. Alok Trivedi', ['registrar']],
+  ['farida@malwainstitute.example', 'Farida Sheikh', ['accounts_officer']],
+  ['finance.head@malwainstitute.example', 'Rakesh Jain', ['finance_head']],
+  ['manoj@malwainstitute.example', 'Manoj Patel', ['timetable_coordinator']],
+  ['neha@malwainstitute.example', 'Dr. Neha Kulkarni', ['head_of_department', 'teacher'], 'Computer Applications'],
+  ['arjun@malwainstitute.example', 'Arjun Rao', ['teacher'], 'Computer Applications'],
+  ['sunita@malwainstitute.example', 'Sunita Bhide', ['campus_administrator']],
+  ['vikram@malwainstitute.example', 'Vikram Chauhan', ['placement_officer']],
+  ['riya@student.example', 'Riya Verma', ['student']],
+  ['sanjay@guardian.example', 'Sanjay Kumar Verma', ['guardian']],
+  ['admin@malwainstitute.example', 'P. Nair', ['system_administrator']],
+]
+
+export async function seed() {
+  const db = await ownerPool.connect()
+  const hash = await hashPassword(DEMO_PASSWORD)
+  try {
+    await db.query('BEGIN')
+    const org = await db.query(
+      `INSERT INTO organization (name, slug) VALUES ('Malwa Institute of Technology and Skills', 'malwa')
+       ON CONFLICT (slug) DO UPDATE SET name = EXCLUDED.name RETURNING id`,
+    )
+    const orgId = org.rows[0].id
+    // A system user that background jobs act as.
+    await db.query(
+      `INSERT INTO app_user (organization_id, email, full_name, roles, status)
+       VALUES ($1, 'system@malwainstitute.example', 'System', '{system}', 'disabled')
+       ON CONFLICT (organization_id, email) DO NOTHING`,
+      [orgId],
+    )
+    for (const [email, name, roles, dept] of USERS) {
+      await db.query(
+        `INSERT INTO app_user (organization_id, email, full_name, roles, department, password_hash, status)
+         VALUES ($1, $2, $3, $4, $5, $6, 'active')
+         ON CONFLICT (organization_id, email) DO UPDATE
+           SET full_name = EXCLUDED.full_name, roles = EXCLUDED.roles, department = EXCLUDED.department,
+               password_hash = EXCLUDED.password_hash, status = 'active'`,
+        [orgId, email, name, roles, dept ?? null, hash],
+      )
+    }
+    // A second institution, used to prove tenant isolation.
+    const other = await db.query(
+      `INSERT INTO organization (name, slug) VALUES ('Narmada Skills Academy', 'narmada')
+       ON CONFLICT (slug) DO UPDATE SET name = EXCLUDED.name RETURNING id`,
+    )
+    await db.query(
+      `INSERT INTO app_user (organization_id, email, full_name, roles, password_hash, status)
+       VALUES ($1, 'registrar@narmada.example', 'Meera Joshi', '{registrar}', $2, 'active')
+       ON CONFLICT (organization_id, email) DO UPDATE SET password_hash = EXCLUDED.password_hash`,
+      [other.rows[0].id, hash],
+    )
+    await db.query('COMMIT')
+    console.log(`seeded ${USERS.length} demo users. Password for all: ${DEMO_PASSWORD}`)
+  } catch (e) {
+    await db.query('ROLLBACK')
+    throw e
+  } finally {
+    db.release()
+  }
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  seed()
+    .then(() => ownerPool.end())
+    .catch((e) => {
+      console.error(e)
+      process.exit(1)
+    })
+}
