@@ -7,6 +7,8 @@ import Overview from './app/Overview'
 import ModuleSoon from './app/ModuleSoon'
 import AdminPage from './app/admin/AdminPage'
 import SetupPage from './app/setup/SetupPage'
+import BoardPage from './app/admissions/BoardPage'
+import ApplicationPage from './app/admissions/ApplicationPage'
 import { Cursor } from './components/fx/Cursor'
 import { Grain } from './components/fx/Grain'
 import { SessionProvider } from './lib/session'
@@ -23,6 +25,8 @@ function Routed() {
           <Route index element={<Overview />} />
           <Route path="admin" element={<AdminPage />} />
           <Route path="setup" element={<SetupPage />} />
+          <Route path="admissions" element={<BoardPage />} />
+          <Route path="admissions/:no" element={<ApplicationPage />} />
           <Route path=":module" element={<ModuleSoon />} />
         </Route>
       </Routes>

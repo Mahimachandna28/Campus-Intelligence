@@ -29,10 +29,12 @@ type Options = {
   /** Sent as Idempotency-Key, so a retried click does not create twice. */
   idempotencyKey?: string
   signal?: AbortSignal
+  /** Extra headers, e.g. the applicant's own token on the public form. */
+  headers?: Record<string, string>
 }
 
 export async function api<T>(path: string, opts: Options = {}): Promise<T> {
-  const headers: Record<string, string> = { accept: 'application/json' }
+  const headers: Record<string, string> = { accept: 'application/json', ...opts.headers }
   if (opts.body !== undefined) headers['content-type'] = 'application/json'
   if (opts.version !== undefined) headers['if-match'] = String(opts.version)
   if (opts.idempotencyKey) headers['idempotency-key'] = opts.idempotencyKey
@@ -57,3 +59,19 @@ export async function api<T>(path: string, opts: Options = {}): Promise<T> {
 
 /** A fresh key per user action; reuse it when retrying that same action. */
 export const newIdempotencyKey = () => crypto.randomUUID()
+
+/** Sends one file as multipart/form-data. The kind goes first: the server reads it before the file. */
+export async function upload<T>(path: string, kind: string, file: File, headers: Record<string, string> = {}): Promise<T> {
+  const form = new FormData()
+  form.append('kind', kind)
+  form.append('file', file)
+  let res: Response
+  try {
+    res = await fetch(`/api/v1${path}`, { method: 'POST', body: form, credentials: 'same-origin', headers: { accept: 'application/json', ...headers } })
+  } catch {
+    throw new ApiError(0, { error: { code: 'NETWORK', message: 'Cannot reach the server. Check the connection and try again.' } })
+  }
+  const data = await res.json().catch(() => null)
+  if (!res.ok) throw new ApiError(res.status, data)
+  return data as T
+}
