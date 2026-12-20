@@ -1,6 +1,7 @@
 import Fastify, { type FastifyInstance } from 'fastify'
 import { randomBytes } from 'node:crypto'
 import { ZodError } from 'zod'
+import { fromDbError } from './lib/db-errors.js'
 import { ApiError } from './lib/errors.js'
 import { authPlugin } from './auth/plugin.js'
 import { authRoutes } from './auth/routes.js'
@@ -21,7 +22,8 @@ export async function buildApp(opts: { logger?: boolean } = {}): Promise<Fastify
     reply.header('x-request-id', req.id)
   })
 
-  app.setErrorHandler((err, req, reply) => {
+  app.setErrorHandler((caught, req, reply) => {
+    const err = fromDbError(caught) ?? caught
     if (err instanceof ApiError) {
       return reply.status(err.status).send({ error: { code: err.code, message: err.message, fields: err.fields, request_id: req.id, ...err.extra } })
     }
