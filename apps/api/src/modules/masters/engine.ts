@@ -3,7 +3,7 @@ import { z } from 'zod'
 import type { Db } from '../../db/pool.js'
 import { withTx } from '../../db/tx.js'
 import { audit, diff } from '../../lib/audit.js'
-import { notFound, unprocessable, type FieldProblem } from '../../lib/errors.js'
+import { conflict, notFound, unprocessable, type FieldProblem } from '../../lib/errors.js'
 import { idempotent } from '../../lib/idempotency.js'
 import { publish } from '../../lib/outbox.js'
 import { parseList, page } from '../../lib/pagination.js'
@@ -104,6 +104,10 @@ export function masterRoutes(spec: MasterSpec) {
       return withTx(req.ctx(), async (db) => {
         const before = (await db.query(`SELECT ${fields} FROM ${spec.table} WHERE id = $1`, [id])).rows[0]
         if (!before) throw notFound()
+        if (spec.editableWhen) {
+          const ok = (await db.query(`SELECT 1 FROM ${spec.table} WHERE id = $1 AND ${spec.editableWhen.sql}`, [id])).rowCount
+          if (!ok) throw conflict('LOCKED', spec.editableWhen.message)
+        }
         const problems = [...(spec.check?.({ ...before, ...body }) ?? []), ...(await checkRefs(db, spec, body))]
         if (problems.length) throw unprocessable('INVALID', 'Some values are not acceptable.', problems)
         const after = pick(spec, await updateVersioned(db, spec.table, id, seen, body))

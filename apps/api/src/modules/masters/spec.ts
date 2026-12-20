@@ -36,6 +36,8 @@ export type MasterSpec = {
   refs?: Record<string, string>
   /** Values the server sets on create, as SQL (e.g. approved_by = current_actor()). */
   serverValues?: Record<string, string>
+  /** Changes are allowed only while this SQL condition holds, e.g. status = 'draft'. */
+  editableWhen?: { sql: string; message: string }
   /** Equality filters for the list. */
   filters?: z.ZodRawShape
   /** Columns searched by ?q=. */
