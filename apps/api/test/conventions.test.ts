@@ -91,7 +91,11 @@ describe('conflicting edits with If-Match (PRD §11.2)', () => {
     expect((await app.inject({ url: '/api/v1/me', headers: { cookie: reg.cookie } })).statusCode).toBe(401)
 
     const hist = await app.inject({ url: `/api/v1/admin/audit-events?object_id=${u.id}`, headers: { cookie } })
-    expect(hist.json().items[0]).toMatchObject({ action: 'user.disable', actor_name: 'P. Nair', before: { status: 'active' }, after: { status: 'disabled' } })
+    // Only the changed field is recorded: no other columns, never a password hash.
+    expect(hist.json().items[0]).toMatchObject({ action: 'user.disable', actor_name: 'P. Nair' })
+    expect(hist.json().items[0].before).toEqual({ status: 'active' })
+    expect(hist.json().items[0].after).toEqual({ status: 'disabled' })
+    expect(Object.keys(res.json())).not.toContain('password_hash')
 
     // Put the registrar back for other tests.
     await app.inject({
