@@ -17,24 +17,24 @@ import {
   Activity,
 } from 'lucide-react'
 import { useSession } from '../lib/session'
-import { EVENT_STREAM, type RoleKey } from '../lib/mock'
+import { EVENT_STREAM } from '../lib/mock'
 import { CommandPalette } from './CommandPalette'
 
 export const NAV = [
-  { to: '/app', label: 'Overview', icon: LayoutDashboard, hue: '#FFB020', roles: ['registrar', 'admissions_officer', 'accounts_officer', 'timetable_coordinator', 'head_of_department'] },
-  { to: '/app/admissions', label: 'Admissions', icon: UserPlus, hue: '#3DDBD9', roles: ['registrar', 'admissions_officer'] },
-  { to: '/app/finance', label: 'Finance', icon: Wallet, hue: '#7EE081', roles: ['registrar', 'accounts_officer'] },
-  { to: '/app/timetable', label: 'Timetable', icon: CalendarRange, hue: '#B79CFF', roles: ['registrar', 'timetable_coordinator', 'head_of_department'] },
-  { to: '/app/faculty', label: 'Faculty', icon: Users, hue: '#8EC5FF', roles: ['registrar', 'head_of_department', 'timetable_coordinator'] },
-  { to: '/app/parents', label: 'Guardians', icon: HeartHandshake, hue: '#FF5D5D', roles: ['registrar', 'admissions_officer', 'accounts_officer', 'guardian'] },
-  { to: '/app/campus', label: 'Campus desk', icon: Building2, hue: '#FF8A5B', roles: ['registrar', 'admissions_officer', 'accounts_officer', 'timetable_coordinator', 'head_of_department'] },
-  { to: '/app/policies', label: 'Policies', icon: BookOpenText, hue: '#FFD166', roles: ['registrar', 'admissions_officer', 'accounts_officer', 'timetable_coordinator', 'head_of_department', 'guardian'] },
-  { to: '/app/placement', label: 'Placement', icon: Briefcase, hue: '#F78FB3', roles: ['registrar'] },
-  { to: '/app/admin', label: 'Admin & audit', icon: ShieldCheck, hue: '#8F93A3', roles: ['registrar'] },
-] as { to: string; label: string; icon: typeof LayoutDashboard; hue: string; roles: RoleKey[] }[]
+  { to: '/app', label: 'Overview', icon: LayoutDashboard, hue: '#FFB020', perms: ['overview.read'] },
+  { to: '/app/admissions', label: 'Admissions', icon: UserPlus, hue: '#3DDBD9', perms: ['application.read'] },
+  { to: '/app/finance', label: 'Finance', icon: Wallet, hue: '#7EE081', perms: ['fee_plan.read'] },
+  { to: '/app/timetable', label: 'Timetable', icon: CalendarRange, hue: '#B79CFF', perms: ['timetable.read'] },
+  { to: '/app/faculty', label: 'Faculty', icon: Users, hue: '#8EC5FF', perms: ['workload.assign', 'timetable.draft', 'timetable.approve'] },
+  { to: '/app/parents', label: 'Guardians', icon: HeartHandshake, hue: '#FF5D5D', perms: ['guardian.portal', 'guardian_contact.read'] },
+  { to: '/app/campus', label: 'Campus desk', icon: Building2, hue: '#FF8A5B', perms: ['booking.request', 'booking.approve'] },
+  { to: '/app/policies', label: 'Policies', icon: BookOpenText, hue: '#FFD166', perms: ['policy.ask'] },
+  { to: '/app/placement', label: 'Placement', icon: Briefcase, hue: '#F78FB3', perms: ['placement.manage'] },
+  { to: '/app/admin', label: 'Admin & audit', icon: ShieldCheck, hue: '#8F93A3', perms: ['user.manage', 'audit.read'] },
+] as { to: string; label: string; icon: typeof LayoutDashboard; hue: string; perms: string[] }[]
 
 export default function Shell() {
-  const { session, signOut } = useSession()
+  const { state, session, can, signOut } = useSession()
   const loc = useLocation()
   const navigate = useNavigate()
   const [palette, setPalette] = useState(false)
@@ -50,8 +50,13 @@ export default function Shell() {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
+  if (state.status === 'loading') return <BootLoader />
   if (!session) return <Navigate to="/login" replace />
-  const items = NAV.filter((n) => n.roles.includes(session.role.key))
+  // The API checks every call; this only hides what the role cannot open.
+  const items = NAV.filter((n) => n.perms.some(can))
+  if (!items.length) return <Navigate to="/login" replace />
+  // Roles without an overview (guardian, administrator) start on their own desk.
+  if (loc.pathname === '/app' && !can('overview.read')) return <Navigate to={items[0].to} replace />
   const current = NAV.find((n) => (n.to === '/app' ? loc.pathname === '/app' : loc.pathname.startsWith(n.to))) ?? NAV[0]
 
   return (
@@ -68,8 +73,8 @@ export default function Shell() {
           ))}
         </nav>
         <button
-          onClick={() => {
-            signOut()
+          onClick={async () => {
+            await signOut()
             navigate('/login')
           }}
           className="flex h-11 w-11 items-center justify-center rounded-2xl text-mute transition-colors hover:bg-coral/15 hover:text-coral"
@@ -204,6 +209,18 @@ function EventToasts() {
           )
         })}
       </AnimatePresence>
+    </div>
+  )
+}
+
+function BootLoader() {
+  return (
+    <div className="flex min-h-[100dvh] items-center justify-center">
+      <div className="relative flex h-16 w-16 items-center justify-center">
+        <span className="absolute inset-0 rounded-full border border-dashed border-teal animate-spin-slow" />
+        <span className="absolute inset-0 rounded-full bg-marigold/30 animate-pulse-ring" />
+        <span className="h-4 w-4 rounded-full bg-marigold" />
+      </div>
     </div>
   )
 }
