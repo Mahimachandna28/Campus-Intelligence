@@ -5,7 +5,11 @@ import { withTx } from '../../db/tx.js'
 import { parseList, page } from '../../lib/pagination.js'
 
 // User fields an administrator may see. Never the password hash.
-export const USER_FIELDS = 'id, email, full_name, roles, department, status, valid_until, version, created_at, updated_at'
+export const USER_COLUMNS = ['id', 'email', 'full_name', 'roles', 'department', 'status', 'valid_until', 'version', 'created_at', 'updated_at'] as const
+export const USER_FIELDS = USER_COLUMNS.join(', ')
+
+/** Keeps only the fields an administrator may see. */
+export const pickUser = (row: Record<string, unknown>) => Object.fromEntries(USER_COLUMNS.map((c) => [c, row[c]]))
 
 /** CI-S8 Administration: users tab. */
 export async function userListRoutes(app: FastifyInstance) {
