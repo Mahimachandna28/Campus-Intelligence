@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url'
 import { ownerPool } from '../db/pool.js'
 import { withTx } from '../db/tx.js'
 import { handlersFor, jobHandler, type Job, type OutboxEvent } from './registry.js'
+import { sweepExpiredHolds } from '../modules/admissions/offers.js'
 
 /**
  * Background worker (PRD §8, §14.1): the same code, started in worker mode.
@@ -11,7 +12,7 @@ import { handlersFor, jobHandler, type Job, type OutboxEvent } from './registry.
  */
 
 const systemUsers = new Map<string, string>()
-async function systemUser(orgId: string) {
+export async function systemUser(orgId: string) {
   if (!systemUsers.has(orgId)) {
     const { rows } = await ownerPool.query(`SELECT id FROM app_user WHERE organization_id = $1 AND 'system' = ANY(roles) LIMIT 1`, [orgId])
     if (!rows[0]) throw new Error(`Organization ${orgId} has no system user`)
@@ -92,7 +93,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   let n = 0
   while (!stop) {
     try {
-      if (n++ % 120 === 0) await recoverStuckJobs()
+      if (n % 120 === 0) await recoverStuckJobs()
+      // Seat holds end at the reply time; checked about every 5 minutes (PRD §6.1 K).
+      if (n % 300 === 0) await sweepExpiredHolds(systemUser)
+      n++
       const busy = await tick()
       if (!busy) await new Promise((r) => setTimeout(r, 1000))
     } catch (err) {

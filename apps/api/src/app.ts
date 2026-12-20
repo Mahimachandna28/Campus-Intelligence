@@ -15,6 +15,7 @@ import { adminRoutes } from './modules/admin/index.js'
 import { masterDataRoutes } from './modules/masters/index.js'
 import { feeStructureRoutes } from './modules/fees/structures.js'
 import { ruleRoutes } from './modules/rules/index.js'
+import { admissionsRoutes } from './modules/admissions/index.js'
 
 export async function buildApp(opts: { logger?: boolean } = {}): Promise<FastifyInstance> {
   const app = Fastify({
@@ -60,6 +61,7 @@ export async function buildApp(opts: { logger?: boolean } = {}): Promise<Fastify
   await app.register(masterDataRoutes)
   await app.register(feeStructureRoutes)
   await app.register(ruleRoutes)
+  await app.register(admissionsRoutes)
 
   app.get('/api/v1/health', { config: { access: 'public' } }, async () => ({ status: 'ok', time: new Date().toISOString() }))
 
