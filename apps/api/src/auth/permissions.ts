@@ -43,6 +43,8 @@ const P = {
   // Master data (PRD §5.1): programmes, sections, rooms, teachers, courses, slots.
   'masters.read': ['registrar', 'admissions_officer', 'accounts_officer', 'finance_head', 'timetable_coordinator', 'head_of_department', 'campus_administrator', 'system_administrator'],
   'masters.manage': ['system_administrator', 'registrar'],
+  // The head of department approves who may teach which course (PRD §6.7 E).
+  'qualification.approve': ['head_of_department'],
   // Fee structures: accounts prepare, the finance head approves (two people).
   'fee_structure.manage': ['accounts_officer'],
   'fee_structure.approve': ['finance_head'],
