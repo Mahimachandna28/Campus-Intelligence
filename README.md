@@ -96,6 +96,32 @@ the live plan shows ₹62,000 − ₹4,800 = ₹57,200 in ₹28,600, ₹14,300 a
 Save a draft for DCA 2027-01, then sign in as Rakesh Jain (finance head) to
 approve it.
 
+## Admissions desk (Phase 3)
+
+The board (`/app/admissions`, CI-S9), the application page
+(`/app/admissions/:no`, CI-S2) and the public form (`/apply/malwa`, CI-S10).
+The seed puts 58 applications on the board, with DCA-B at 33 of 40 enrolled
+and 4 seats held, and Riya Verma's APP-2026-0187 waiting on her new transfer
+certificate.
+
+| PRD rule | Where it lives |
+|---|---|
+| Enquiry → application → documents → eligibility → recommend → offer → accept → enrol | `src/modules/admissions/` |
+| A status moves only along the path; any other move is a 409 the screen explains | `setStatus` in `common.ts` |
+| Same programme, intake, mobile and birth date is a duplicate; similar names are a warning | `createApplication` in `applications.ts` |
+| Under 18 needs a guardian; PIN codes are six digits not starting with 0 | `applications.ts` |
+| Files are checked by their bytes (PDF, JPEG, PNG, 10 MB), kept by random key, shown only through 5-minute signed links | `src/lib/storage.ts`, `src/lib/files.ts` |
+| The Class 12 result counts only from a verified mark sheet; returning a file needs a reason in simple words | `documents.ts` |
+| Rules give a result and a reason for each rule; a failed rule waits for the registrar, the system never rejects alone | `eligibility.ts`, `review.ts` |
+| Free seats = capacity − enrolled − active holds; the section is locked while an offer is saved, so two offers cannot take the last seat | `offers.ts` |
+| Holds end at the reply date (worker sweep every 5 minutes) and free the seat | `expireHolds` in `offers.ts`, `src/worker/worker.ts` |
+| Public form: a mobile code (3 per 15 minutes, 5 tries), then an applicant token kept on the phone | `public.ts`, `apps/web/src/pages/ApplyPage.tsx` |
+
+Try it: sign in as Ritu Saxena (admissions), open Riya Verma, verify the
+transfer certificate, check eligibility and recommend. Then sign in as Dr. Alok
+Trivedi (registrar): choose DCA-B and MERIT-10 and watch the free seats drop
+from 3 to 2 as the offer holds a seat.
+
 ## Design language: "One Thread"
 
 Midnight ink and warm paper, marigold for the student record, teal for healthy flow,
@@ -110,9 +136,10 @@ repaired). Everything respects `prefers-reduced-motion`.
 - [x] Phase 0: monorepo, front-end design system, local services
 - [x] Phase 1: sign-in, roles, tenant isolation, audit, API conventions, outbox and jobs, Admin & audit screen (CI-S8)
 - [x] Phase 2: master data by form or CSV, fee structures with a live plan, eligibility and scholarship rules, Setup screen
-- [ ] Phases 3–11: see the implementation plan
+- [x] Phase 3: admissions desk: enquiries, applications, document check, rules, offers with seat holds, enrolment, public form
+- [ ] Phases 4–11: see the implementation plan
 
-Screens other than the overview, Setup and Admin & audit are animated placeholders that
+Screens other than the overview, Admissions, Setup and Admin & audit are animated placeholders that
 describe what each module will do. All data is illustrative seed data from the PRD
 case study.
 
@@ -126,4 +153,12 @@ case study.
 - A CSV row cannot refer to a record created earlier in the same file (import
   programmes before their intakes).
 - Teacher unavailability cannot be deleted yet; change its times instead.
+- Enrolment needs the first instalment paid, which arrives with Campus Finance in
+  Phase 4; until then the registrar's Enrol button answers "not paid yet".
+- The mobile code is shown on screen outside production; SMS arrives in Phase 7.
+- Possible duplicates are flagged, not merged.
+- Suggested values on documents come from the seed; reading them from files is
+  planned with the document AI work.
+- If more than one fee structure is approved for an intake, the offer form picks
+  the newest; the registrar can change it.
 - A second factor for administrators is planned for the pilot stage (PRD §15.1).
