@@ -2,6 +2,8 @@ import Fastify, { type FastifyInstance } from 'fastify'
 import { randomBytes } from 'node:crypto'
 import { ZodError } from 'zod'
 import { ApiError } from './lib/errors.js'
+import { authPlugin } from './auth/plugin.js'
+import { authRoutes } from './auth/routes.js'
 
 export async function buildApp(opts: { logger?: boolean } = {}): Promise<FastifyInstance> {
   const app = Fastify({
@@ -35,7 +37,10 @@ export async function buildApp(opts: { logger?: boolean } = {}): Promise<Fastify
     reply.status(404).send({ error: { code: 'NOT_FOUND', message: 'Not found.', fields: [], request_id: req.id } })
   })
 
-  app.get('/api/v1/health', async () => ({ status: 'ok', time: new Date().toISOString() }))
+  await app.register(authPlugin)
+  await app.register(authRoutes)
+
+  app.get('/api/v1/health', { config: { access: 'public' } }, async () => ({ status: 'ok', time: new Date().toISOString() }))
 
   return app
 }
