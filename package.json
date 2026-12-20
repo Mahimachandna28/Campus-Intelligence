@@ -1,11 +1,18 @@
 {
   "name": "campus-intelligence",
   "private": true,
-  "workspaces": ["apps/*", "packages/*"],
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
     "dev": "npm run dev -w @ci/web",
     "dev:api": "npm run dev -w @ci/api",
     "build": "npm run build --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "dev:worker": "npm run worker -w @ci/api",
+    "db:setup": "npm run db:setup -w @ci/api",
+    "seed": "npm run seed -w @ci/api",
+    "test": "npm run test -w @ci/api"
   }
 }
