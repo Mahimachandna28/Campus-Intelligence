@@ -6,7 +6,7 @@ export default async function setup() {
     FOR r IN SELECT tablename FROM pg_tables WHERE schemaname = 'public' LOOP
       EXECUTE format('DROP TABLE IF EXISTS %I CASCADE', r.tablename);
     END LOOP;
-    DROP FUNCTION IF EXISTS current_org, current_actor, touch_row, auth_find_user, auth_session, fee_structure_frozen CASCADE;
+    DROP FUNCTION IF EXISTS current_org, current_actor, touch_row, auth_find_user, auth_session, fee_structure_frozen, next_number CASCADE;
     DROP PROCEDURE IF EXISTS make_tenant_table;
   END $$`)
   const { migrate } = await import('../src/db/migrate.js')
