@@ -1,0 +1,83 @@
+@import '@fontsource-variable/fraunces/full.css';
+@import '@fontsource-variable/space-grotesk';
+@import '@fontsource-variable/jetbrains-mono';
+@import 'tailwindcss';
+
+/*
+  Design language: "One Thread".
+  Midnight ink, warm paper, marigold for the student record,
+  teal for healthy flow, coral for conflicts, lilac for AI suggestions.
+*/
+@theme {
+  --color-ink: #0a0b10;
+  --color-ink-2: #11131b;
+  --color-ink-3: #1a1d28;
+  --color-line: #262a38;
+  --color-paper: #f2ebdd;
+  --color-mute: #8f93a3;
+  --color-marigold: #ffb020;
+  --color-teal: #3ddbd9;
+  --color-coral: #ff5d5d;
+  --color-lilac: #b79cff;
+  --color-leaf: #7ee081;
+
+  --font-display: 'Fraunces Variable', ui-serif, Georgia, serif;
+  --font-sans: 'Space Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+
+  --animate-spin-slow: spin 18s linear infinite;
+  --animate-marquee: marquee 38s linear infinite;
+  --animate-pulse-ring: pulse-ring 2.4s cubic-bezier(0.2, 0.7, 0.2, 1) infinite;
+
+  @keyframes marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+  @keyframes pulse-ring {
+    0% { transform: scale(0.6); opacity: 0.9; }
+    100% { transform: scale(2.4); opacity: 0; }
+  }
+}
+
+@layer base {
+  html {
+    background: var(--color-ink);
+    color: var(--color-paper);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: var(--color-marigold); color: var(--color-ink); }
+  body { min-height: 100dvh; overflow-x: hidden; }
+  html.lenis, html.lenis body { height: auto; }
+  .lenis.lenis-smooth { scroll-behavior: auto !important; }
+  @media (pointer: fine) {
+    body.has-cursor, body.has-cursor * { cursor: none !important; }
+  }
+}
+
+@layer utilities {
+  .font-display { font-variation-settings: 'opsz' 144, 'SOFT' 50, 'WONK' 1; }
+  .text-outline { -webkit-text-stroke: 1px var(--color-paper); color: transparent; }
+  .glass {
+    background: color-mix(in oklab, var(--color-ink-2) 72%, transparent);
+    backdrop-filter: blur(16px) saturate(140%);
+    border: 1px solid color-mix(in oklab, var(--color-paper) 9%, transparent);
+  }
+  .hairline { border-color: color-mix(in oklab, var(--color-paper) 10%, transparent); }
+  .grid-bg {
+    background-image:
+      linear-gradient(to right, color-mix(in oklab, var(--color-paper) 5%, transparent) 1px, transparent 1px),
+      linear-gradient(to bottom, color-mix(in oklab, var(--color-paper) 5%, transparent) 1px, transparent 1px);
+    background-size: 56px 56px;
+  }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { scrollbar-width: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

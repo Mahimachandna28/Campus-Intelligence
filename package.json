@@ -1,0 +1,11 @@
+{
+  "name": "campus-intelligence",
+  "private": true,
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "dev": "npm run dev -w @ci/web",
+    "dev:api": "npm run dev -w @ci/api",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  }
+}

@@ -1,0 +1,24 @@
+# Local services for development. Start with: docker compose up -d
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: campus
+      POSTGRES_PASSWORD: campus
+      POSTGRES_DB: campus
+    ports: ["5432:5432"]
+    volumes: [db:/var/lib/postgresql/data]
+  storage:
+    image: minio/minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: campus
+      MINIO_ROOT_PASSWORD: campus-dev-only
+    ports: ["9000:9000", "9001:9001"]
+    volumes: [storage:/data]
+  mail:
+    image: axllent/mailpit
+    ports: ["1025:1025", "8025:8025"]
+volumes:
+  db:
+  storage:

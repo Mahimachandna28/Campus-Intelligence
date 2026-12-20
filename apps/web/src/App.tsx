@@ -1,0 +1,39 @@
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom'
+import { AnimatePresence } from 'motion/react'
+import Landing from './pages/Landing'
+import Login from './pages/Login'
+import Shell from './app/Shell'
+import Overview from './app/Overview'
+import ModuleSoon from './app/ModuleSoon'
+import { Cursor } from './components/fx/Cursor'
+import { Grain } from './components/fx/Grain'
+import { SessionProvider } from './lib/session'
+
+function Routed() {
+  const loc = useLocation()
+  const top = loc.pathname.startsWith('/app') ? 'app' : loc.pathname
+  return (
+    <AnimatePresence mode="wait">
+      <Routes location={loc} key={top}>
+        <Route path="/" element={<Landing />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/app" element={<Shell />}>
+          <Route index element={<Overview />} />
+          <Route path=":module" element={<ModuleSoon />} />
+        </Route>
+      </Routes>
+    </AnimatePresence>
+  )
+}
+
+export default function App() {
+  return (
+    <SessionProvider>
+      <BrowserRouter>
+        <Grain />
+        <Cursor />
+        <Routed />
+      </BrowserRouter>
+    </SessionProvider>
+  )
+}
