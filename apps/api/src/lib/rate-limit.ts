@@ -1,4 +1,5 @@
 import fp from 'fastify-plugin'
+import { config } from '../config.js'
 import { ApiError } from './errors.js'
 
 /**
@@ -36,7 +37,7 @@ export const rateLimitPlugin = fp(async (app) => {
   app.addHook('preHandler', async (req, reply) => {
     const who = req.auth ? `u:${req.auth.userId}` : `ip:${req.ip}`
     try {
-      hit(`all:${who}`, 120, 60_000)
+      hit(`all:${who}`, config.RATE_LIMIT_PER_MINUTE, 60_000)
       if (req.url.startsWith('/api/v1/ai/') || req.url === '/api/v1/policies/ask') hit(`ai:${who}`, 10, 60_000)
     } catch (e) {
       if (e instanceof ApiError) reply.header('Retry-After', String(e.extra.retry_after))

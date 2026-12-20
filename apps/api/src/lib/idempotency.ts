@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import type { Db } from '../db/pool.js'
-import { withTx } from '../db/tx.js'
+import { withTx, type Ctx } from '../db/tx.js'
 import { ApiError, badRequest, unprocessable } from './errors.js'
 
 export type Result = { status: number; body: unknown }
@@ -13,9 +13,9 @@ export type Result = { status: number; body: unknown }
  *   - the same key and body returns the first result, without doing it again;
  *   - the same key with a different body returns 422;
  *   - a second request racing the first waits on the key row, then gets the first result.
- * Keys are kept for 24 hours.
+ * Keys are kept for 24 hours. Public forms pass their own context (no session).
  */
-export async function idempotent(req: FastifyRequest, reply: FastifyReply, work: (db: Db) => Promise<Result>) {
+export async function idempotent(req: FastifyRequest, reply: FastifyReply, work: (db: Db) => Promise<Result>, ctx: Ctx = req.ctx()) {
   const key = req.headers['idempotency-key']
   if (typeof key !== 'string' || key.length < 8 || key.length > 200) {
     throw badRequest('IDEMPOTENCY_KEY_REQUIRED', 'Send an Idempotency-Key header (8 to 200 characters).')
@@ -24,7 +24,7 @@ export async function idempotent(req: FastifyRequest, reply: FastifyReply, work:
     .update(`${req.method} ${req.routeOptions.url} ${JSON.stringify(req.body ?? null)}`)
     .digest('hex')
 
-  const out = await withTx(req.ctx(), async (db) => {
+  const out = await withTx(ctx, async (db) => {
     await db.query(`DELETE FROM idempotency_key WHERE key = $1 AND created_at < now() - interval '24 hours'`, [key])
     const ins = await db.query(
       `INSERT INTO idempotency_key (organization_id, key, user_id, method, path, request_hash)

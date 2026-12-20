@@ -10,6 +10,8 @@ const Env = z.object({
   APP_DATABASE_URL: z.string().default('postgres://campus_app:campus_app@localhost:5432/campus'),
   SESSION_HOURS: z.coerce.number().default(10),
   COOKIE_SECURE: z.enum(['true', 'false']).default('false'),
+  // Requests a minute per person (PRD §15.1). Tests raise it to run many calls quickly.
+  RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(120),
   WEB_ORIGIN: z.string().default('http://localhost:5173'),
   // Uploaded documents. A folder in development; S3-compatible storage later.
   STORAGE_DIR: z.string().default('.storage'),

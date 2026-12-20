@@ -44,3 +44,14 @@ describe('document storage (PRD §15.1)', () => {
     expect(checkSignature('aa/' + 'c'.repeat(40), 'image/png', exp, sig)).toBe(false)
   })
 })
+
+describe('rate limits (PRD §15.1)', () => {
+  it('refuses the request after the limit with Retry-After', async () => {
+    const { hit, resetRateLimits } = await import('../src/lib/rate-limit.js')
+    resetRateLimits()
+    for (let i = 0; i < 120; i++) hit('test:x', 120, 60_000, 1000)
+    expect(() => hit('test:x', 120, 60_000, 1000)).toThrow('Too many requests')
+    expect(() => hit('test:x', 120, 60_000, 62_000)).not.toThrow()
+    resetRateLimits()
+  })
+})
