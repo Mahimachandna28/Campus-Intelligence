@@ -27,8 +27,12 @@ const P = {
   'fee_plan.read': ['accounts_officer', 'finance_head', 'registrar'],
   'payment.import': ['accounts_officer'],
   'payment.match': ['accounts_officer'],
-  'refund.propose': ['accounts_officer'],
-  'refund.approve': ['finance_head'],
+  // Finance (PRD §6.4): the finance head can see the queue; only accounts officers match.
+  'payment.read': ['accounts_officer', 'finance_head'],
+  // Refunds, waivers and reversals: accounts ask, the finance head decides.
+  'finance.propose': ['accounts_officer'],
+  'finance.approve': ['finance_head'],
+  'report.collection': ['finance_head', 'registrar', 'accounts_officer'],
   'timetable.read': ['timetable_coordinator', 'registrar', 'head_of_department', 'teacher', 'student'],
   'timetable.draft': ['timetable_coordinator'],
   'timetable.approve': ['registrar'],

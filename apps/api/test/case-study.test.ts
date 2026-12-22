@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { FastifyInstance } from 'fastify'
-import { ownerPool } from '../src/db/pool.js'
 import { ACCOUNTS, ADMISSIONS, REGISTRAR, signIn, testApp } from './helpers.js'
 
 // The seeded master data reproduces the PRD case study (§3, T-02).
@@ -75,10 +74,48 @@ describe('seeded case study: Riya Verma, APP-2026-0187 (PRD §3.2, §6.1 D)', ()
     expect((await get(`/api/v1/sections/${sectionB.id}/seats`)).free).toBe(2)
 
     a = (await post(officer, `/api/v1/applications/${no}/accept`, undefined, o.application.version)).json()
-    await ownerPool.query(`UPDATE fee_plan_instalment i SET paid_paise = amount_paise FROM fee_plan p WHERE p.id = i.fee_plan_id AND p.application_id = $1 AND i.seq = 1`, [a.id])
-    const en = await post(registrar, `/api/v1/applications/${no}/enroll`, undefined, a.version)
-    a = en.json()
-    expect(a.student_no).toBe('STU-27-0034')
+    expect(a.status).toBe('accepted')
+
+    // PRD §3.3: ₹28,600 by UPI from "SANJAY K VERMA", no reference. Scored, not decided.
+    const farida = (await signIn(app, ACCOUNTS)).cookie
+    const line = (await get('/api/v1/payments?status=queued&q=SANJAY', farida)).items[0]
+    expect(line).toMatchObject({ amount_paise: 2860000, status: 'queued', payer_name: 'SANJAY K VERMA' })
+    const c = await get(`/api/v1/payments/${line.id}/candidates?limit=20`, farida)
+    expect(c.formula).toBe('match-1.2')
+    // Other tests add applicants of their own, so each of the three is checked by name.
+    const of = (n: string) => c.candidates.find((x: { name: string; application_no: string }) => x.name === n && ['APP-2026-0187', 'APP-2026-0171', 'APP-2026-0190'].includes(x.application_no))
+    expect(c.candidates[0]).toMatchObject({ name: 'Riya Verma', score: 68, reasons: { amount: 40, reference: 0, name: 18, date: 10 } })
+    expect(of('Rahul Verma')).toMatchObject({ score: 59, reasons: { amount: 40, reference: 0, name: 9, date: 10 } })
+    expect(line.status).toBe('queued')
+    expect(of('Kavita Jain')).toMatchObject({ score: 50, reasons: { amount: 40, reference: 0, name: 0, date: 10 } })
+    expect(c.candidates[0].contact.guardian_mobile).toBe('+919826012311')
+
+    // AC4: more than the payment is refused.
+    const riyaFirst = c.candidates[0].instalment_id
+    const allocate = (payload: object, key: string) =>
+      app.inject({ method: 'POST', url: `/api/v1/payments/${line.id}/allocations`, headers: { cookie: farida, 'idempotency-key': key }, payload })
+    const over = await allocate({ allocations: [{ instalment_id: riyaFirst, amount: 28600 }, { application_no: 'APP-2026-0171', amount: 100, as: 'credit' }] }, 'case-over-1')
+    expect(over.statusCode).toBe(422)
+    expect(over.json().error.code).toBe('OVER_ALLOCATED')
+
+    // Farida calls the guardian; the last four digits of the UPI reference agree. She approves.
+    const ok = await allocate({ allocations: [{ instalment_id: riyaFirst, amount: 28600 }], note: 'Called registered number, last 4 digits agree' }, 'case-match-1')
+    expect(ok.statusCode).toBe(201)
+    expect(ok.json()).toMatchObject({ status: 'receipted', receipts: [{ application_no: no }], events: expect.arrayContaining(['first_instalment_paid']) })
+    // The seeded receipts end at RCT-…-1128, so Riya's is 1129 on a fresh database
+    // (here other test files take numbers at the same time).
+    const rct = ok.json().receipts[0].receipt_no
+    const year = rct.slice(4, 8)
+    expect(rct).toMatch(/^RCT-\d{4}-\d{4}$/)
+    expect(Number(rct.slice(9))).toBeGreaterThanOrEqual(1129)
+    expect((await get(`/api/v1/receipts/RCT-${year}-1128`, farida)).status).toBe('issued')
+    const ledger = await get(`/api/v1/ledgers/${no}`, farida)
+    expect([ledger.totals.paid_paise, ledger.totals.due_paise].map((p: number) => p / 100)).toEqual([28600, 28600])
+
+    // Admissions waits for first_instalment_paid, then enrols her.
+    const { deliverEvents } = await import('../src/worker/worker.js')
+    while ((await deliverEvents(100)) > 0);
+    a = await get(`/api/v1/applications/${no}`)
     expect((await get(`/api/v1/sections/${sectionB.id}/seats`)).enrolled).toBe(34)
   })
 })

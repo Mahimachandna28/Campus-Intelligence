@@ -1,6 +1,9 @@
 import type pg from 'pg'
 import { putFile } from '../lib/storage.js'
 import { feePlan } from '../modules/fees/plan.js'
+import { samplePdf } from '../lib/pdf.js'
+
+export { samplePdf }
 
 /**
  * Admissions for the case study (PRD §3.2, §6.1 D): Section B has 40 seats,
@@ -8,36 +11,6 @@ import { feePlan } from '../modules/fees/plan.js'
  * APP-2026-0187 waits for her re-uploaded transfer certificate to be checked.
  * Runs once: skipped when APP-2026-0187 exists.
  */
-
-/** A one-page PDF with a few lines of text, standing in for a scanned document. */
-export function samplePdf(title: string, lines: string[]) {
-  const esc = (s: string) => s.replace(/[\\()]/g, (c) => `\\${c}`)
-  const text = [
-    'BT /F1 20 Tf 60 760 Td',
-    `(${esc(title)}) Tj`,
-    '/F1 12 Tf',
-    ...lines.flatMap((l) => ['0 -24 Td', `(${esc(l)}) Tj`]),
-    'ET',
-    '0.85 0.6 0.1 RG 4 w 40 40 515 762 re S',
-  ].join('\n')
-  const objects = [
-    '<< /Type /Catalog /Pages 2 0 R >>',
-    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
-    `<< /Length ${Buffer.byteLength(text)} >>\nstream\n${text}\nendstream`,
-    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
-  ]
-  let out = '%PDF-1.4\n'
-  const offsets: number[] = []
-  objects.forEach((o, i) => {
-    offsets.push(Buffer.byteLength(out))
-    out += `${i + 1} 0 obj\n${o}\nendobj\n`
-  })
-  const xref = Buffer.byteLength(out)
-  out += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.map((o) => `${String(o).padStart(10, '0')} 00000 n \n`).join('')}`
-  out += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`
-  return Buffer.from(out)
-}
 
 const FIRST = ['Aarav', 'Ishita', 'Kabir', 'Ananya', 'Vivaan', 'Diya', 'Arnav', 'Meera', 'Reyansh', 'Saanvi', 'Aditya', 'Kavya', 'Yash', 'Nisha', 'Rohan', 'Pooja', 'Harsh', 'Sneha', 'Tanmay', 'Ritika', 'Manav', 'Simran', 'Kunal', 'Aditi', 'Parth', 'Neha', 'Siddharth', 'Tanvi', 'Om', 'Jiya', 'Dev', 'Khushi', 'Lakshya', 'Prachi', 'Ved', 'Muskan', 'Sahil', 'Anushka', 'Nikhil', 'Bhavna']
 const LAST = ['Sharma', 'Patel', 'Joshi', 'Malviya', 'Rathore', 'Tiwari', 'Chouhan', 'Dubey', 'Jain', 'Solanki', 'Pandey', 'Yadav', 'Mishra', 'Agrawal', 'Thakur']
@@ -75,12 +48,13 @@ export async function seedAdmissions(db: pg.PoolClient, orgId: string) {
     recommended?: boolean
     reason?: string
     dob?: string
+    guardian?: { full_name: string; relation: string }
   }) => {
     const i = mob - 9826100000
     const name = o.name ?? `${FIRST[i % FIRST.length]} ${LAST[(i * 7) % LAST.length]}`
     // Numbers from the PRD (0139, 0171, 0187) are kept for their people.
     if (!o.no) do n++
-    while ([139, 171, 187].includes(n))
+    while ([139, 171, 187, 190].includes(n))
     const no = o.no ?? `APP-2026-${String(n).padStart(4, '0')}`
     const [city, pin] = CITIES[i % CITIES.length]
     const dob = o.dob ?? `${2006 + (i % 3)}-${String((i % 12) + 1).padStart(2, '0')}-${String((i % 27) + 1).padStart(2, '0')}`
@@ -92,7 +66,7 @@ export async function seedAdmissions(db: pg.PoolClient, orgId: string) {
         `INSERT INTO application (application_no, programme_id, intake_id, full_name, date_of_birth, mobile, address, class_12_percent, guardian, status, status_changed_at, owner_id, eligibility, recommended_by, recommended_at, decision_reason, created_at)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, now() - make_interval(days => $11), $12, $13, $14, $15, $16, now() - make_interval(days => $11 + 4)) RETURNING id`,
         [no, dca, intake, name, dob, `+91${mob++}`, JSON.stringify({ line1: `${10 + i} Main Road`, city, state: 'Madhya Pradesh', pin_code: pin }), o.percent ?? null,
-          JSON.stringify({ full_name: `${LAST[(i * 7) % LAST.length]} family`, relation: 'father', mobile: `+91${mob++}` }),
+          JSON.stringify({ ...(o.guardian ?? { full_name: `${LAST[(i * 7) % LAST.length]} family`, relation: 'father' }), mobile: `+91${mob++}` }),
           o.status, o.daysAgo, ritu, elig, o.recommended ? ritu : null, o.recommended ? new Date() : null, o.reason ?? null],
       )
     ).rows[0].id
@@ -109,11 +83,12 @@ export async function seedAdmissions(db: pg.PoolClient, orgId: string) {
   }
   const allVerified = Object.fromEntries(KINDS.map((k) => [k, 'verified' as const]))
 
-  const offer = async (appId: string, section: string, days: number) => {
+  const merit = (await db.query(`SELECT code, name, percent, applies_to_head FROM scholarship_rule WHERE code = 'MERIT-10' AND status = 'approved'`)).rows
+  const offer = async (appId: string, section: string, days: number, withMerit = false) => {
     const reply = new Date(Date.now() + days * 86_400_000)
     await db.query(`INSERT INTO seat_hold (section_id, application_id, expires_at) VALUES ($1, $2, $3)`, [sec[section], appId, reply])
-    const p = feePlan({ heads, instalments: rules, scholarships: [], admissionDate: new Date(reply.getTime() + 330 * 60_000).toISOString().slice(0, 10) })
-    const fp = (await db.query(`INSERT INTO fee_plan (application_id, fee_structure_id, total_paise, scholarship_paise, payable_paise, refundable_paise) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`, [appId, fs, p.total_paise, p.scholarship_paise, p.payable_paise, p.refundable_paise])).rows[0].id
+    const p = feePlan({ heads, instalments: rules, scholarships: withMerit ? merit : [], admissionDate: new Date(reply.getTime() + 330 * 60_000).toISOString().slice(0, 10) })
+    const fp = (await db.query(`INSERT INTO fee_plan (application_id, fee_structure_id, scholarship_code, total_paise, scholarship_paise, payable_paise, refundable_paise) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`, [appId, fs, withMerit ? 'MERIT-10' : null, p.total_paise, p.scholarship_paise, p.payable_paise, p.refundable_paise])).rows[0].id
     for (const ins of p.instalments) await db.query(`INSERT INTO fee_plan_instalment (fee_plan_id, seq, due_on, amount_paise) VALUES ($1, $2, $3, $4)`, [fp, ins.seq, ins.due, ins.amount_paise])
     return fp
   }
@@ -121,9 +96,9 @@ export async function seedAdmissions(db: pg.PoolClient, orgId: string) {
   // 33 enrolled in DCA-B: STU-27-0001 to STU-27-0033. Riya will be STU-27-0034.
   for (let s = 1; s <= 33; s++) {
     const a = await make({ status: 'enrolled', daysAgo: 20 + (s % 9), percent: 55 + ((s * 7) % 40), docs: allVerified })
-    const fp = await offer(a.id, 'DCA-B', -10)
+    // The first instalment is paid by the finance seed, through a bank statement.
+    await offer(a.id, 'DCA-B', -10)
     await db.query(`UPDATE seat_hold SET status = 'used', expires_at = now() - interval '10 days' WHERE application_id = $1`, [a.id])
-    await db.query(`UPDATE fee_plan_instalment SET paid_paise = amount_paise WHERE fee_plan_id = $1 AND seq = 1`, [fp])
     const app = (await db.query(`SELECT full_name, to_char(date_of_birth, 'YYYY-MM-DD') AS dob FROM application WHERE id = $1`, [a.id])).rows[0]
     await db.query(
       `INSERT INTO student (student_no, application_id, full_name, date_of_birth, programme_id, intake_id, section_id, enrolled_at) VALUES ($1, $2, $3, $4, $5, $6, $7, now() - interval '15 days')`,
@@ -142,8 +117,11 @@ export async function seedAdmissions(db: pg.PoolClient, orgId: string) {
     await offer(a.id, 'DCA-A', 3)
   }
   // Rahul Verma accepted; his payment is one of the candidates in Phase 4 (PRD §3.3).
-  const rahul = await make({ name: 'Rahul Verma', no: 'APP-2026-0171', status: 'accepted', daysAgo: 3, percent: 66.2, docs: allVerified, recommended: true, dob: '2007-11-02' })
-  await offer(rahul.id, 'DCA-A', 4)
+  const rahul = await make({ name: 'Rahul Verma', no: 'APP-2026-0171', status: 'accepted', daysAgo: 3, percent: 66.2, docs: allVerified, recommended: true, dob: '2007-11-02', guardian: { full_name: 'Suresh Verma', relation: 'father' } })
+  await offer(rahul.id, 'DCA-A', 4, true)
+  // Kavita Jain has an offer too: the third candidate for the ₹28,600 payment (PRD §3.3).
+  const kavita = await make({ name: 'Kavita Jain', no: 'APP-2026-0190', status: 'offered', daysAgo: 2, percent: 74.8, docs: allVerified, recommended: true, dob: '2008-06-21', guardian: { full_name: 'Mahesh Jain', relation: 'father' } })
+  await offer(kavita.id, 'DCA-A', 3, true)
 
   // The rest of the board.
   await make({ name: 'Deepak M.', no: 'APP-2026-0139', status: 'in_review', daysAgo: 5, docs: { class_12_marksheet: 'verified', photo: 'verified', identity: 'verified', transfer_certificate: 'returned' }, percent: 58 })
