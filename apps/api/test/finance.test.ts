@@ -108,6 +108,14 @@ describe('statement import (PRD §6.4 F3–F7, I)', () => {
     expect(out.automatic[0]).toMatchObject({ application_no: s.no, why: 'reference found' })
     expect(out.automatic[0].receipt_no).toMatch(/^RCT-\d{4}-\d{4}$/)
 
+    // The cash line waits; once an instalment of exactly ₹777 exists, the next import shows her as its best.
+    const cash = (await get(`/api/v1/payments?q=${lines[1][2]}`)).json().items[0]
+    expect(cash.best_score ?? 0).toBeLessThan(40)
+    await ownerPool.query(`UPDATE fee_plan_instalment SET amount_paise = paid_paise + 77700 WHERE id = $1`, [s.instalments[2]])
+    await upload(csv([[day(-1), 'BANK CHARGES', ref('CH'), '1.00', '']]), '100.00', '99.00')
+    expect((await get(`/api/v1/payments?q=${lines[1][2]}`)).json().items[0]).toMatchObject({ best_application_no: s.no, best_score: 40, version: cash.version })
+    await ownerPool.query(`UPDATE fee_plan_instalment SET amount_paise = 1430000 WHERE id = $1`, [s.instalments[2]])
+
     const again = (await upload(text, '1000.00', '16018.00')).json()
     expect(again).toMatchObject({ lines: 3, new: 0, already_known: 2, matched: 0, in_queue: 0 })
 

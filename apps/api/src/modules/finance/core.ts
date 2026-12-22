@@ -220,6 +220,17 @@ export async function importStatement(
     }
   }
   const queued = fresh.length - matched
+  // Lines already waiting are scored again: plans change between imports (an
+  // offer is made, an instalment is paid). Only the shown best changes; a
+  // person decides these, so no automatic match, and the version stays.
+  const freshIds = new Set(fresh.map((p) => p.id))
+  const waiting = (await db.query(`SELECT ${PAYMENT_COLUMNS} FROM payment p WHERE p.status = 'queued'`)).rows.filter((p) => !freshIds.has(p.id))
+  for (const p of waiting) {
+    const top = rank({ amount_paise: p.amount_paise, value_date: p.value_date, narration: p.narration }, candidates)[0]
+    if ((top?.score ?? null) !== p.best_score || (top?.application_id ?? null) !== p.best_application_id) {
+      await db.query(`UPDATE payment SET best_score = $2, best_application_id = $3, formula = $4 WHERE id = $1`, [p.id, top?.score ?? null, top?.application_id ?? null, FORMULA])
+    }
+  }
   await db.query(`UPDATE bank_statement SET new_lines = $2, known_lines = $3, debit_lines = $4, matched = $5, queued = $6 WHERE id = $1`, [st, fresh.length, known, debitLines, matched, queued])
   await audit(db, 'statement.import', { type: 'bank_statement', id: st }, { after: { file_sha256: input.file_sha256, lines: input.lines.length, new: fresh.length, already_known: known, matched, in_queue: queued } })
   if (queued) await publish(db, 'payments_queued', { type: 'bank_statement', id: st }, { in_queue: queued })
