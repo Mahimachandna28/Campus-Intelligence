@@ -1,0 +1,41 @@
+{
+  "opening_balance": "1500000.00",
+  "closing_balance": "1638300.00",
+  "lines": [
+    {
+      "line": 2,
+      "reference": "U06878403620",
+      "truth": "APP-2026-0141"
+    },
+    {
+      "line": 3,
+      "reference": "I41807737224",
+      "truth": "APP-2026-0190"
+    },
+    {
+      "line": 4,
+      "reference": "N17884906847",
+      "truth": "APP-2026-0138"
+    },
+    {
+      "line": 5,
+      "reference": "I08454145747",
+      "truth": "APP-2026-0106"
+    },
+    {
+      "line": 6,
+      "reference": "I30975679075",
+      "truth": "APP-2026-0141"
+    },
+    {
+      "line": 7,
+      "reference": "U92066706833",
+      "truth": "APP-2026-0140"
+    }
+  ],
+  "repeats": [],
+  "repeat_file": {
+    "opening_balance": "1500000.00",
+    "closing_balance": "1500000.00"
+  }
+}

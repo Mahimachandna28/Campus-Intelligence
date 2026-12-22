@@ -9,6 +9,7 @@
     "migrate": "tsx src/db/migrate.ts",
     "db:setup": "tsx src/db/setup-dev.ts",
     "seed": "tsx src/db/seed.ts",
+    "mock:statement": "tsx src/db/mock-statement.ts",
     "worker": "tsx src/worker/worker.ts",
     "test": "vitest run"
   },

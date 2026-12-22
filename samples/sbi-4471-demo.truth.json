@@ -1,0 +1,135 @@
+{
+  "opening_balance": "1500000.00",
+  "closing_balance": "1864076.00",
+  "lines": [
+    {
+      "line": 2,
+      "reference": "X100000",
+      "truth": "not_fee"
+    },
+    {
+      "line": 3,
+      "reference": "I21943713002",
+      "truth": "APP-2026-0103"
+    },
+    {
+      "line": 4,
+      "reference": "I60215962002",
+      "truth": "APP-2026-0114"
+    },
+    {
+      "line": 5,
+      "reference": "N00511455116",
+      "truth": "APP-2026-0137"
+    },
+    {
+      "line": 6,
+      "reference": "U36194448103",
+      "truth": "APP-2026-0122"
+    },
+    {
+      "line": 7,
+      "reference": "I02688148594",
+      "truth": "APP-2026-0190"
+    },
+    {
+      "line": 8,
+      "reference": "N32176147797",
+      "truth": "APP-2026-0137"
+    },
+    {
+      "line": 9,
+      "reference": "I42492223624",
+      "truth": "APP-2026-0116"
+    },
+    {
+      "line": 10,
+      "reference": "I24096627417",
+      "truth": "APP-2026-0124"
+    },
+    {
+      "line": 11,
+      "reference": "I73175569926",
+      "truth": "APP-2026-0129"
+    },
+    {
+      "line": 12,
+      "reference": "N49650482437",
+      "truth": "APP-2026-0109"
+    },
+    {
+      "line": 13,
+      "reference": "I84451378369",
+      "truth": "APP-2026-0112"
+    },
+    {
+      "line": 14,
+      "reference": "N82677789242",
+      "truth": "APP-2026-0138"
+    },
+    {
+      "line": 15,
+      "reference": "N51756765949",
+      "truth": "APP-2026-0141"
+    },
+    {
+      "line": 16,
+      "reference": "U86266411026",
+      "truth": "APP-2026-0133"
+    },
+    {
+      "line": 17,
+      "reference": "I06637880206",
+      "truth": "APP-2026-0111"
+    },
+    {
+      "line": 18,
+      "reference": "N58641126169",
+      "truth": "APP-2026-0129"
+    },
+    {
+      "line": 19,
+      "reference": "I03287333087",
+      "truth": "APP-2026-0124"
+    },
+    {
+      "line": 20,
+      "reference": "U65761662553",
+      "truth": "APP-2026-0105"
+    },
+    {
+      "line": 21,
+      "reference": "I49070552806",
+      "truth": "APP-2026-0105"
+    },
+    {
+      "line": 22,
+      "reference": "U64362347614",
+      "truth": "APP-2026-0105"
+    },
+    {
+      "line": 23,
+      "reference": "I43533099256",
+      "truth": "APP-2026-0101"
+    },
+    {
+      "line": 24,
+      "reference": "N61596352583",
+      "truth": "APP-2026-0130"
+    },
+    {
+      "line": 25,
+      "reference": "I94362460682",
+      "truth": "APP-2026-0116"
+    }
+  ],
+  "repeats": [
+    "I21943713002",
+    "I60215962002",
+    "N00511455116"
+  ],
+  "repeat_file": {
+    "opening_balance": "1500000.00",
+    "closing_balance": "1562000.00"
+  }
+}
