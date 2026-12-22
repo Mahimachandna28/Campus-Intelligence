@@ -122,6 +122,39 @@ transfer certificate, check eligibility and recommend. Then sign in as Dr. Alok
 Trivedi (registrar): choose DCA-B and MERIT-10 and watch the free seats drop
 from 3 to 2 as the offer holds a seat.
 
+## Campus Finance (Phase 4)
+
+Matching (`/app/finance`, CI-S3), approvals (CI-S13), student ledgers and the
+collection summary. The seed imports two statements of the SBI fees account
+(****4471): an earlier one where all 33 enrolled students paid with their
+application number (matched by rule, receipts up to RCT-2026-1128), and this
+week's, where ₹28,600 came by UPI from "SANJAY K VERMA" with no reference.
+
+| PRD rule | Where it lives |
+|---|---|
+| A statement is imported only if opening + credits − debits = closing; a bad row names its line; nothing is half-imported | `importStatement` in `src/modules/finance/core.ts`, `readStatement` in `payments.ts` |
+| A line already imported (same account and bank reference) is never paid twice | unique key on `payment`, `ON CONFLICT DO NOTHING` |
+| Score = amount 40 + reference 30 + name 20 + date 10 (formula `match-1.2`); automatic only from 90 with a 15-point lead | `src/modules/finance/match.ts` |
+| Every score has its reasons in words; the queue shows them signal by signal | `scoreCandidate`, `MatchingDesk.tsx` |
+| Allocations never exceed the payment or an instalment (checked in code and by a database trigger); the rest of a payment becomes credit | `allocate` in `core.ts`, `allocation_within_payment` in `016_finance.sql` |
+| Entries are never changed or deleted: a reversal adds negative entries, reopens the instalments and cancels the receipt | `reversePayment` in `core.ts`; `UPDATE` revoked from the app role |
+| Refunds, waivers and reversals need a second person; asking for your own approval is refused and audited | `requests.ts`, `CHECK (decided_by <> created_by)` |
+| Paying the first instalment enrols the student, through the `first_instalment_paid` event | `src/modules/admissions/events.ts` (run by the worker) |
+| One receipt per student per payment, numbered RCT-year-NNNN without gaps | `allocate`, `next_number` |
+
+Try it: sign in as Farida Sheikh (accounts) and open Finance. Choose the
+₹28,600 line: Riya Verma 68, Rahul Verma 59, Kavita Jain 50, and no automatic
+match. Press *Ask guardian* for Sanjay Kumar Verma's number, add a note and press
+**M**. The receipt prints in, and once the worker runs (`npm run dev:worker`)
+it says "Riya Verma is enrolled". (Make her offer first, as in Phase 3:
+a payment from an applicant without an offer cannot enrol anyone.) Then propose a
+waiver from her ledger and approve it as Rakesh Jain (finance head).
+
+Statements to try are in `samples/`: `sbi-4471-demo.csv` (balances in its
+`.truth.json`), `sbi-4471-demo-repeat.csv` (lines already imported) and
+`sbi-4471-wrong-total.csv` (refused). Make more with
+`npm run mock:statement -w @ci/api -- --lines 40 --with-reference 50 --name-variation 30 --repeat-lines 3 --wrong-total 0`.
+
 ## Design language: "One Thread"
 
 Midnight ink and warm paper, marigold for the student record, teal for healthy flow,
@@ -137,9 +170,10 @@ repaired). Everything respects `prefers-reduced-motion`.
 - [x] Phase 1: sign-in, roles, tenant isolation, audit, API conventions, outbox and jobs, Admin & audit screen (CI-S8)
 - [x] Phase 2: master data by form or CSV, fee structures with a live plan, eligibility and scholarship rules, Setup screen
 - [x] Phase 3: admissions desk: enquiries, applications, document check, rules, offers with seat holds, enrolment, public form
-- [ ] Phases 4–11: see the implementation plan
+- [x] Phase 4: Campus Finance: statement import, scored matching, receipts, credit, refunds, waivers, reversals with two people, ledgers, collection summary, journal CSV
+- [ ] Phases 5–11: see the implementation plan
 
-Screens other than the overview, Admissions, Setup and Admin & audit are animated placeholders that
+Screens other than the overview, Admissions, Finance, Setup and Admin & audit are animated placeholders that
 describe what each module will do. All data is illustrative seed data from the PRD
 case study.
 
@@ -153,8 +187,16 @@ case study.
 - A CSV row cannot refer to a record created earlier in the same file (import
   programmes before their intakes).
 - Teacher unavailability cannot be deleted yet; change its times instead.
-- Enrolment needs the first instalment paid, which arrives with Campus Finance in
-  Phase 4; until then the registrar's Enrol button answers "not paid yet".
+- Paying the first instalment of an offer that was not accepted yet counts as
+  accepting it. If the offer has expired, nobody is enrolled and a
+  `payment_needs_attention` event is raised for the finance team.
+- Statements are imported in one request (fine for a few thousand lines); the
+  "Scoring N lines" bar is shown while it runs, not streamed from the server.
+- Payment gateway webhooks (PRD T-15, P1) are not built; payments arrive by
+  bank statement only.
+- Receipt PDFs write "Rs." because the built-in PDF font has no ₹ sign.
+- Approved refunds are recorded and announced (`refund_approved`); paying them
+  out at the bank is outside the system.
 - The mobile code is shown on screen outside production; SMS arrives in Phase 7.
 - Possible duplicates are flagged, not merged.
 - Suggested values on documents come from the seed; reading them from files is
