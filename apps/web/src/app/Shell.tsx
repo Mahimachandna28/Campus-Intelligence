@@ -24,7 +24,7 @@ import { CommandPalette } from './CommandPalette'
 export const NAV = [
   { to: '/app', label: 'Overview', icon: LayoutDashboard, hue: '#FFB020', perms: ['overview.read'] },
   { to: '/app/admissions', label: 'Admissions', icon: UserPlus, hue: '#3DDBD9', perms: ['application.read'] },
-  { to: '/app/finance', label: 'Finance', icon: Wallet, hue: '#7EE081', perms: ['fee_plan.read'] },
+  { to: '/app/finance', label: 'Finance', icon: Wallet, hue: '#7EE081', perms: ['fee_plan.read', 'payment.read', 'report.collection'] },
   { to: '/app/timetable', label: 'Timetable', icon: CalendarRange, hue: '#B79CFF', perms: ['timetable.read'] },
   { to: '/app/faculty', label: 'Faculty', icon: Users, hue: '#8EC5FF', perms: ['workload.assign', 'timetable.draft', 'timetable.approve'] },
   { to: '/app/parents', label: 'Guardians', icon: HeartHandshake, hue: '#FF5D5D', perms: ['guardian.portal', 'guardian_contact.read'] },

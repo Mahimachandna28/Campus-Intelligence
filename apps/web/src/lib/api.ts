@@ -75,3 +75,19 @@ export async function upload<T>(path: string, kind: string, file: File, headers:
   if (!res.ok) throw new ApiError(res.status, data)
   return data as T
 }
+
+/** Sends text fields, then one file, as multipart/form-data (the server reads the fields before the file). */
+export async function uploadForm<T>(path: string, fields: Record<string, string>, file: File): Promise<T> {
+  const form = new FormData()
+  for (const [k, v] of Object.entries(fields)) form.append(k, v)
+  form.append('file', file)
+  let res: Response
+  try {
+    res = await fetch(`/api/v1${path}`, { method: 'POST', body: form, credentials: 'same-origin', headers: { accept: 'application/json' } })
+  } catch {
+    throw new ApiError(0, { error: { code: 'NETWORK', message: 'Cannot reach the server. Check the connection and try again.' } })
+  }
+  const data = await res.json().catch(() => null)
+  if (!res.ok) throw new ApiError(res.status, data)
+  return data as T
+}
