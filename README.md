@@ -155,6 +155,36 @@ Statements to try are in `samples/`: `sbi-4471-demo.csv` (balances in its
 `sbi-4471-wrong-total.csv` (refused). Make more with
 `npm run mock:statement -w @ci/api -- --lines 40 --with-reference 50 --name-variation 30 --repeat-lines 3 --wrong-total 0`.
 
+## Faculty workload (Phase 5)
+
+The workload board (`/app/faculty`, CI-S5), exceptions, errors reported by
+teachers, and each teacher's own week. The seed gives the January 2027 DCA
+intake a teaching group per section and course, with Section B's Database
+laboratory split into B1 and B2 (17 students each; Lab 2 has 30 seats).
+Everything is assigned except B1 and B2, so the board opens on the case
+study: Dr. Neha Kulkarni 16 of 18 hours, Arjun Rao 14, Leena D’Souza 10 (not
+qualified for databases), and Sameer Joshi from Commerce shown as a total only.
+
+| PRD rule | Where it lives |
+|---|---|
+| Total load = teaching hours + other duties; remaining = limit − total | `src/modules/workload/load.ts` |
+| An assignment above the limit is refused (422 `LOAD_LIMIT` with the new total and the limit); an unqualified teacher is refused (422 `NOT_QUALIFIED`) | `blocker` in `load.ts`, `assign` in `core.ts` |
+| Checks run in one transaction with the teachers' rows locked; several groups at once are all or nothing | `assign` in `core.ts` |
+| One main teacher per group | partial unique index `teaching_assignment_one_main` |
+| Proposal by the rule (most hours left, then whoever already teaches the section), and a second one with one group per teacher; neither is saved | `propose` in `load.ts` |
+| Above the limit only with an exception: a reason, extra hours and an end date; the head asks, the registrar decides, never the same person | `load_exception`, `routes.ts` |
+| When an exception ends, the teacher is listed above the limit again and the allocation cannot be sent | `loadTeachers` in `core.ts` |
+| A head sees their own department; a teacher shared with another department shows the total only | `scope` and the board query in `routes.ts` |
+| The approved allocation goes to the timetable as `allocation_approved` | `POST /workload/allocations` |
+| Load, not performance: teachers are listed by name, and no feedback or medical detail is stored | the board |
+
+Try it: sign in as Dr. Neha Kulkarni (head of department) and open Faculty.
+Choose B1: Arjun and Dr. Kulkarni light up and their bars show what their week
+would become. Press **Propose** to see the rule (both groups to Arjun, 14 → 18)
+beside one group each (B1 to Dr. Kulkarni, B2 to Arjun: highest 18, lowest 10).
+Hover Dr. Kulkarni once she is at 18: the extra block turns red and the limit
+line shakes. Sign in as Arjun Rao to see his own week and report an error.
+
 ## Design language: "One Thread"
 
 Midnight ink and warm paper, marigold for the student record, teal for healthy flow,
@@ -171,9 +201,10 @@ repaired). Everything respects `prefers-reduced-motion`.
 - [x] Phase 2: master data by form or CSV, fee structures with a live plan, eligibility and scholarship rules, Setup screen
 - [x] Phase 3: admissions desk: enquiries, applications, document check, rules, offers with seat holds, enrolment, public form
 - [x] Phase 4: Campus Finance: statement import, scored matching, receipts, credit, refunds, waivers, reversals with two people, ledgers, collection summary, journal CSV
-- [ ] Phases 5–11: see the implementation plan
+- [x] Phase 5: Faculty workload: teaching groups, load board with limit checks, proposals, exceptions with two people, teacher's own page, allocation handed to the timetable
+- [ ] Phases 6–11: see the implementation plan
 
-Screens other than the overview, Admissions, Finance, Setup and Admin & audit are animated placeholders that
+Screens other than the overview, Admissions, Finance, Faculty, Setup and Admin & audit are animated placeholders that
 describe what each module will do. All data is illustrative seed data from the PRD
 case study.
 
@@ -194,6 +225,12 @@ case study.
   "Scoring N lines" bar is shown while it runs, not streamed from the server.
 - Payment gateway webhooks (PRD T-15, P1) are not built; payments arrive by
   bank statement only.
+- Workload counts planned hours. Replaced or cancelled classes (actual hours)
+  arrive with the timetable in Phase 6.
+- A change to a teacher's weekly limit applies at once; limits with a start
+  date are not stored yet. The board lists who is above the new limit.
+- Teaching groups are created with the API (`POST /teaching-groups`) or the
+  seed; there is no screen to split a section yet.
 - Receipt PDFs write "Rs." because the built-in PDF font has no ₹ sign.
 - Approved refunds are recorded and announced (`refund_approved`); paying them
   out at the bank is outside the system.
