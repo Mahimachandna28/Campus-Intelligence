@@ -37,6 +37,11 @@ const P = {
   'timetable.draft': ['timetable_coordinator'],
   'timetable.approve': ['registrar'],
   'workload.assign': ['head_of_department'],
+  // The board: heads see their department; the registrar and coordinator see all (PRD §6.7 C).
+  'workload.read': ['head_of_department', 'registrar', 'timetable_coordinator'],
+  'workload.exception.approve': ['registrar'],
+  // A teacher's own page, to check their data and report an error.
+  'workload.self': ['teacher'],
   'booking.request': ['registrar', 'admissions_officer', 'accounts_officer', 'timetable_coordinator', 'head_of_department', 'teacher', 'campus_administrator', 'placement_officer', 'student'],
   'booking.approve': ['campus_administrator'],
   'placement.manage': ['placement_officer'],

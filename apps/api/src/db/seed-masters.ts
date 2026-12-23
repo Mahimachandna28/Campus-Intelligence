@@ -63,20 +63,21 @@ export async function seedMasters(db: pg.PoolClient, orgId: string) {
   // Teachers and what they may teach (PRD §6.7 D). Leena is not qualified for databases.
   const hod = await user('neha@malwainstitute.example')
   const teachers: Record<string, string> = {}
-  for (const [key, email, name, limit, other] of [
-    ['kulkarni', 'neha@malwainstitute.example', 'Dr. Neha Kulkarni', 18, 2],
-    ['arjun', 'arjun@malwainstitute.example', 'Arjun Rao', 18, 0],
-    ['leena', null, 'Leena D’Souza', 18, 0],
-    ['sameer', null, 'Sameer Joshi', 16, 2],
+  for (const [key, email, name, limit, other, dept] of [
+    ['kulkarni', 'neha@malwainstitute.example', 'Dr. Neha Kulkarni', 18, 2, 'Computer Applications'],
+    ['arjun', 'arjun@malwainstitute.example', 'Arjun Rao', 18, 0, 'Computer Applications'],
+    ['leena', null, 'Leena D’Souza', 18, 0, 'Computer Applications'],
+    // Sameer belongs to Commerce and may teach two DCA courses: a shared teacher (§6.7 I).
+    ['sameer', null, 'Sameer Joshi', 16, 2, 'Commerce'],
   ] as const) {
     teachers[key] = await one(
-      `INSERT INTO teacher (user_id, full_name, department, weekly_limit_h, other_duties_h) VALUES ($1, $2, 'Computer Applications', $3, $4) RETURNING id`,
-      [email ? await user(email) : null, name, limit, other])
+      `INSERT INTO teacher (user_id, full_name, department, weekly_limit_h, other_duties_h) VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+      [email ? await user(email) : null, name, dept, limit, other])
   }
   await as(hod)
   for (const [t, cs] of Object.entries({
     kulkarni: ['DCA-DBS', 'DCA-DBL', 'DCA-PRG'],
-    arjun: ['DCA-DBL', 'DCA-PRG', 'DCA-OAL'],
+    arjun: ['DCA-DBL', 'DCA-PRG', 'DCA-OAL', 'DCA-FOC'],
     leena: ['DCA-FOC', 'DCA-OAL', 'DCA-COM'],
     sameer: ['DCA-COM', 'DCA-FOC'],
   })) {

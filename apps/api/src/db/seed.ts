@@ -4,6 +4,7 @@ import { hashPassword } from '../lib/password.js'
 import { seedMasters } from './seed-masters.js'
 import { seedAdmissions } from './seed-admissions.js'
 import { seedFinance } from './seed-finance.js'
+import { seedWorkload } from './seed-workload.js'
 
 // Demo data from the PRD case study. Illustrative names; development only.
 export const DEMO_PASSWORD = 'campus-demo-2026'
@@ -53,6 +54,7 @@ export async function seed() {
     const masters = await seedMasters(db, orgId)
     const admissions = await seedAdmissions(db, orgId)
     const finance = await seedFinance(db, orgId)
+    const workload = await seedWorkload(db, orgId)
     // A second institution, used to prove tenant isolation.
     const other = await db.query(
       `INSERT INTO organization (name, slug) VALUES ('Narmada Skills Academy', 'narmada')
@@ -74,6 +76,7 @@ export async function seed() {
     console.log(`seeded ${USERS.length} demo users. Password for all: ${DEMO_PASSWORD}`)
     console.log(masters ? 'seeded the DCA January 2027 master data' : 'master data already present')
     console.log(admissions ? 'seeded admissions: APP-2026-0187 and DCA-B with 33 enrolled' : 'admissions already present')
+    console.log(workload ? 'seeded workload: DCA January 2027 groups, B1 and B2 open' : 'workload already present')
     console.log(finance ? 'seeded finance: 33 receipts up to RCT-2026-1128 and this week\'s queue' : 'finance already present')
   } catch (e) {
     await db.query('ROLLBACK')
