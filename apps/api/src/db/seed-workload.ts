@@ -32,7 +32,13 @@ export async function seedWorkload(db: pg.PoolClient, orgId: string) {
     for (const c of courses) {
       const parts = letter === 'B' && c.code === 'DCA-DBL' ? [['B1', 17], ['B2', 17]] : [[letter, size]]
       for (const [code, students] of parts) {
-        group[`${c.code}/${code}`] = (await db.query(`INSERT INTO teaching_group (section_id, course_id, code, students) VALUES ($1, $2, $3, $4) RETURNING id`, [s.id, c.id, code, students])).rows[0].id
+        group[`${c.code}/${code}`] = (
+          await db.query(`INSERT INTO teaching_group (section_id, course_id, code, students, whole_section) VALUES ($1, $2, $3, $4, $5) RETURNING id`, [s.id, c.id, code, students, code === letter])
+        ).rows[0].id
+      }
+      if (letter === 'B' && c.code === 'DCA-DBL') {
+        // Before the split the whole section met for the lab; the published timetable still has it (§6.2 D).
+        group['DCA-DBL/B'] = (await db.query(`INSERT INTO teaching_group (section_id, course_id, code, students, status) VALUES ($1, $2, 'B', 34, 'retired') RETURNING id`, [s.id, c.id])).rows[0].id
       }
     }
   }
@@ -48,5 +54,10 @@ export async function seedWorkload(db: pg.PoolClient, orgId: string) {
       await db.query(`INSERT INTO teaching_assignment (teaching_group_id, teacher_id, hours) SELECT $1, $2, c.hours_per_week FROM teaching_group g JOIN course c ON c.id = g.course_id WHERE g.id = $1`, [group[k], t])
     }
   }
+  // Dr. Kulkarni taught the whole-section lab until it was split into B1 and B2.
+  await db.query(
+    `INSERT INTO teaching_assignment (teaching_group_id, teacher_id, hours, status, ended_at, ended_reason) VALUES ($1, $2, 2, 'ended', now(), 'Split into B1 and B2: Lab 2 has 30 seats')`,
+    [group['DCA-DBL/B'], await teacher('Dr. Neha Kulkarni')],
+  )
   return true
 }

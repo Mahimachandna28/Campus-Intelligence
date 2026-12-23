@@ -33,10 +33,10 @@ export async function seedMasters(db: pg.PoolClient, orgId: string) {
      VALUES ($1, '2027-01', '2027-01-04', '2026-10-01', '2026-12-31', 'open') RETURNING id`, [dca])
   await db.query(`INSERT INTO section (intake_id, code, capacity) VALUES ($1, 'DCA-A', 60), ($1, 'DCA-B', 40)`, [intake])
 
-  // Rooms. Lab 2 has 30 seats: the reason Section B's lab must split at 34 (PRD §3.4).
+  // Rooms. Lab 1 has 40 seats; Lab 2 has 30: the reason Section B's lab must split at 34 (PRD §3.4).
   await db.query(
     `INSERT INTO room (code, name, type, capacity, equipment, building) VALUES
-       ('LAB-1', 'Lab 1', 'laboratory', 30, '{computers,projector}', 'Main block'),
+       ('LAB-1', 'Lab 1', 'laboratory', 40, '{computers,projector}', 'Main block'),
        ('LAB-2', 'Lab 2', 'laboratory', 30, '{computers}', 'Main block'),
        ('CR-101', 'Classroom 101', 'classroom', 60, '{projector}', 'Main block'),
        ('CR-102', 'Classroom 102', 'classroom', 60, '{projector}', 'Main block'),

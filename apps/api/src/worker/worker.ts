@@ -6,6 +6,7 @@ import { sweepExpiredHolds } from '../modules/admissions/offers.js'
 import { systemUser } from '../db/system-user.js'
 // Modules subscribe to each other's events when loaded.
 import '../modules/admissions/events.js'
+import '../modules/timetable/events.js'
 
 /**
  * Background worker (PRD §8, §14.1): the same code, started in worker mode.
