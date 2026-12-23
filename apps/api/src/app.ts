@@ -23,6 +23,10 @@ import { parentRoutes } from './modules/parents/routes.js'
 import { overviewRoutes } from './modules/overview/routes.js'
 import { acceptRoutes } from './modules/admin/accept.js'
 import { aiRoutes } from './modules/ai/routes.js'
+import { campusRoutes } from './modules/campus/routes.js'
+import { knowledgeRoutes } from './modules/knowledge/routes.js'
+import { placementRoutes } from './modules/placement/routes.js'
+import { gatewayRoutes } from './modules/gateway/routes.js'
 
 export async function buildApp(opts: { logger?: boolean } = {}): Promise<FastifyInstance> {
   const app = Fastify({
@@ -76,6 +80,10 @@ export async function buildApp(opts: { logger?: boolean } = {}): Promise<Fastify
   await app.register(overviewRoutes)
   await app.register(acceptRoutes)
   await app.register(aiRoutes)
+  await app.register(campusRoutes)
+  await app.register(knowledgeRoutes)
+  await app.register(placementRoutes)
+  await app.register(gatewayRoutes)
 
   app.get('/api/v1/health', { config: { access: 'public' } }, async () => ({ status: 'ok', time: new Date().toISOString() }))
 

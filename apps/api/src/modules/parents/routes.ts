@@ -34,13 +34,13 @@ async function audienceOf(db: Db, a: z.infer<typeof NoticeBody>['audience']): Pr
 }
 
 /** The signed-in guardian, and the children they may see. */
-async function me(db: Db) {
+export async function me(db: Db) {
   const g = (await db.query(`SELECT id, full_name, language, email FROM guardian WHERE user_id = current_actor()`)).rows[0]
   if (!g) throw notFound('No guardian record is linked to this sign-in.')
   return g as { id: string; full_name: string; language: string; email: string }
 }
 /** A child this guardian is linked to and verified for, or 404 (AC3): never "forbidden", which would confirm the student exists. */
-async function child(db: Db, guardianId: string, no: string) {
+export async function child(db: Db, guardianId: string, no: string) {
   const c = (
     await db.query(
       `SELECT a.id AS application_id, a.application_no AS no, coalesce(st.full_name, a.full_name) AS name, to_char(a.date_of_birth, 'YYYY-MM-DD') AS dob,

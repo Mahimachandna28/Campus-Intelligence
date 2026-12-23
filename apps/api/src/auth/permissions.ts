@@ -44,7 +44,14 @@ const P = {
   'workload.self': ['teacher'],
   'booking.request': ['registrar', 'admissions_officer', 'accounts_officer', 'timetable_coordinator', 'head_of_department', 'teacher', 'campus_administrator', 'placement_officer', 'student'],
   'booking.approve': ['campus_administrator'],
+  // Campus Admin (PRD §6.5): staff and students report problems; the administrator assigns and records the work.
+  'service.request': ['registrar', 'admissions_officer', 'accounts_officer', 'finance_head', 'timetable_coordinator', 'head_of_department', 'teacher', 'campus_administrator', 'placement_officer', 'student'],
+  'service.manage': ['campus_administrator'],
   'placement.manage': ['placement_officer'],
+  // A student's own placement profile, consent and matches (§6.8 F5).
+  'placement.self': ['student'],
+  // New employers are approved before their openings are published (§6.8 F2).
+  'employer.approve': ['registrar'],
   'policy.ask': ['registrar', 'admissions_officer', 'accounts_officer', 'finance_head', 'timetable_coordinator', 'head_of_department', 'teacher', 'campus_administrator', 'placement_officer', 'student', 'guardian'],
   'policy.approve': ['registrar'],
   'guardian_contact.read': ['admissions_officer', 'accounts_officer', 'registrar'],

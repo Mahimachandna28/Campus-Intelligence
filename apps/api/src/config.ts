@@ -28,11 +28,18 @@ const Env = z.object({
   // Rupees per US dollar, to keep the daily limit in rupees.
   AI_INR_PER_USD: z.coerce.number().positive().default(85),
   AI_DAILY_LIMIT_PAISE: z.coerce.number().int().min(0).default(20_000),
+  // Payment gateway (P1). sandbox: a pretend checkout signs its own events with this secret. off: no online payment.
+  GATEWAY_MODE: z.enum(['sandbox', 'off']).default('sandbox'),
+  // Shared with the provider; signs every webhook (PRD §15.1). Must be set to a long random value in production.
+  GATEWAY_WEBHOOK_SECRET: z.string().min(16).default('dev-only-gateway-secret-change-me'),
 })
 
 export const config = Env.parse(process.env)
 if (config.NODE_ENV === 'production' && config.AI_PROVIDER === 'demo') throw new Error('AI_PROVIDER=demo gives sample readings and is not allowed in production.')
 if (config.NODE_ENV === 'production' && config.FILE_SIGNING_SECRET.startsWith('dev-only')) {
   throw new Error('Set FILE_SIGNING_SECRET in production.')
+}
+if (config.NODE_ENV === 'production' && config.GATEWAY_WEBHOOK_SECRET.startsWith('dev-only')) {
+  throw new Error('Set GATEWAY_WEBHOOK_SECRET in production.')
 }
 export type Config = typeof config

@@ -7,6 +7,9 @@ import { seedFinance } from './seed-finance.js'
 import { seedWorkload } from './seed-workload.js'
 import { seedTimetable } from './seed-timetable.js'
 import { seedParents } from './seed-parents.js'
+import { seedCampus } from './seed-campus.js'
+import { seedKnowledge } from './seed-knowledge.js'
+import { seedPlacement } from './seed-placement.js'
 
 // Demo data from the PRD case study. Illustrative names; development only.
 export const DEMO_PASSWORD = 'campus-demo-2026'
@@ -59,6 +62,9 @@ export async function seed() {
     const workload = await seedWorkload(db, orgId)
     const timetable = await seedTimetable(db, orgId)
     const parents = await seedParents(db, orgId)
+    const campus = await seedCampus(db, orgId)
+    const knowledge = await seedKnowledge(db, orgId)
+    const placement = await seedPlacement(db, orgId, DEMO_PASSWORD)
     // A second institution, used to prove tenant isolation.
     const other = await db.query(
       `INSERT INTO organization (name, slug) VALUES ('Narmada Skills Academy', 'narmada')
@@ -82,6 +88,9 @@ export async function seed() {
     console.log(admissions ? 'seeded admissions: APP-2026-0187 and DCA-B with 33 enrolled' : 'admissions already present')
     console.log(parents ? 'seeded guardians: Section B, 28 agreed to timetable messages, 3 not, 2 unverified; Sanjay Verma for Riya' : 'guardians already present')
     console.log(timetable ? 'seeded timetable: version 3 published, version 4 draft with 2 hard conflicts' : 'timetable already present')
+    console.log(campus ? `seeded campus: Seminar Hall booked until 14:00 on ${campus}, 5 technicians, 3 requests` : 'campus already present')
+    console.log(knowledge ? 'seeded policies: fee policy v4 (ended 30 June 2026) and v5, library, attendance, staff leave (staff only)' : 'policies already present')
+    console.log(placement ? `seeded placement: Junior Database Assistant, 28 students agreed; ${placement.student_no} signs in as ${placement.email}` : 'placement already present')
     console.log(finance ? 'seeded finance: 33 receipts up to RCT-2026-1128 and this week\'s queue' : 'finance already present')
   } catch (e) {
     await db.query('ROLLBACK')
