@@ -96,6 +96,14 @@ class DemoProvider implements Provider {
           unsure: ['issued_on'],
         },
       }
+    if (task.name === 'answer-policy') {
+      // The demo quotes the first passage's opening sentence, with its source.
+      const all = content.map((b) => (b.type === 'text' ? b.text : '')).join('\n')
+      const m = all.match(/^\[1\] (.+?)\n([^\n]+)/m)
+      if (!m) return { ...base, output: { found: false, sentences: [] } }
+      const first = m[2].split(/(?<=\.)\s/)[0]
+      return { ...base, output: { found: true, sentences: [{ text: `${m[1]} covers this (demo answer).`, sources: [1] }, { text: first, sources: [1] }] } }
+    }
     const text = content.map((b) => (b.type === 'text' ? b.text : '')).join(' ').toLowerCase()
     const [office, reason] = /fee|pay|instal|receipt|refund|upi/.test(text)
       ? ['Accounts office', 'Asks about a fee or a payment (demo)']

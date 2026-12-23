@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify'
+import { markBookingsAtRisk } from '../campus/routes.js'
 import { z } from 'zod'
 import type { Db } from '../../db/pool.js'
 import { withTx } from '../../db/tx.js'
@@ -362,6 +363,8 @@ export async function timetableRoutes(app: FastifyInstance) {
       await audit(db, 'timetable.publish', { type: 'timetable_version', id }, { before: { published: old?.number ?? null }, after: { published: v.number, changed: who.changed } })
       // Publishing informs affected people only (§6.2 F9): ParentConnect and the portals read this.
       await publish(db, 'timetable_published', { type: 'timetable_version', id }, { number: v.number, previous: old?.number ?? null, sections: who.sections, teacher_ids: who.teacher_ids, changes })
+      // The published timetable comes first: room bookings it now runs into become at_risk (§6.5 I).
+      await markBookingsAtRisk(db)
       return { message: `Version ${v.number} published. ${who.changed} meetings changed for ${who.sections.map((s) => s.code).join(', ') || 'nobody'}` }
     })
   })
