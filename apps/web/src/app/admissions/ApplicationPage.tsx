@@ -5,7 +5,7 @@ import { AlertTriangle, ArrowLeft, Check, CircleDashed, FileWarning, Loader2, Ro
 import { api, ApiError, upload } from '../../lib/api'
 import { useSession } from '../../lib/session'
 import { PATH, STATUS_LABEL, type Application, type ChecklistItem, type Doc } from './types'
-import { DocumentDesk } from './DocumentDesk'
+import { DocumentDesk, type ReadResult } from './DocumentDesk'
 import { OfferPanel } from './OfferPanel'
 import { Action, Panel } from './ui'
 
@@ -138,7 +138,26 @@ export default function ApplicationPage() {
               })
             }
             onReturn={(d: Doc, reason) => act('return', () => api<Application>(`/applications/${encodeURIComponent(no)}/documents/${d.id}/return`, { method: 'POST', body: { reason }, version: d.version }), `${d.label} returned to the applicant`)}
-            onUpload={(kind, file) => act('upload', () => upload<Application>(`/applications/${encodeURIComponent(no)}/documents`, kind, file), 'File uploaded')}
+            onRead={async (d: Doc) => {
+              setBusy('read')
+              try {
+                const r = await api<ReadResult>(`/ai/applications/${encodeURIComponent(no)}/documents/${d.id}/read`, { method: 'POST' })
+                await load()
+                return r
+              } catch (e) {
+                flash((e as ApiError).message, 'bad')
+                return null
+              } finally {
+                setBusy(null)
+              }
+            }}
+            onUpload={(kind, file) =>
+              // The upload answers with the document alone; reload the application around it.
+              act('upload', async () => {
+                await upload<Doc>(`/applications/${encodeURIComponent(no)}/documents`, kind, file)
+                return api<Application>(`/applications/${encodeURIComponent(no)}`)
+              }, 'File uploaded')
+            }
           />
         </div>
 

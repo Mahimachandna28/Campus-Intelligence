@@ -1,13 +1,14 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useCallback, useEffect, useState } from 'react'
-import { Check, Download, MessageCircle, PhoneOff, RefreshCw, ShieldCheck } from 'lucide-react'
+import { Check, Download, MessageCircle, PhoneOff, RefreshCw, ShieldCheck, Sparkles } from 'lucide-react'
 import { api } from '../../lib/api'
 import { useSession } from '../../lib/session'
 import { PreviewView, type Preview } from './Compose'
 
 type Notice = { id: string; title: string; topic: string; urgency: string; status: string; counts: Record<string, number>; source: string; created_at: string; version: number; sent_by: string | null }
 type Delivery = { id: string; status: string; reason: string | null; language: string; to_masked: string | null; guardian: string | null; student: string }
-type Conversation = { id: string; kind: string; subject: string; office: string; due_at: string; status: string; guardian: string | null; student: string | null; messages: { from_guardian: boolean; body: string; at: string }[] | null }
+type Conversation = { id: string; kind: string; subject: string; office: string; office_reason: string | null; sorted_by: 'rule' | 'ai' | 'staff'; due_at: string; status: string; guardian: string | null; student: string | null; messages: { from_guardian: boolean; body: string; at: string }[] | null }
+const OFFICES = ['Admissions office', 'Accounts office', 'Timetable office', 'Registrar office']
 type Guardian = { link_id: string; guardian_id: string; status: string; version: number; full_name: string; email: string | null; mobile: string | null; language: string; guardian_status: string; application_no: string; student: string; section: string | null; topics: Record<string, boolean> }
 
 export const STATUS: Record<string, { label: string; tone: string }> = {
@@ -159,6 +160,14 @@ export function Conversations({ toast }: { toast: (m: string) => void }) {
       toast((e as Error).message)
     }
   }
+  const move = async (id: string, office: string) => {
+    try {
+      toast((await api<{ message: string }>(`/conversations/${id}`, { method: 'PATCH', body: { office } })).message)
+      load()
+    } catch (e) {
+      toast((e as Error).message)
+    }
+  }
   if (!items.length) return <p className="rounded-2xl border hairline p-6 text-sm text-mute">No messages from guardians.</p>
   return (
     <ul className="grid gap-3 lg:grid-cols-2">
@@ -174,6 +183,11 @@ export function Conversations({ toast }: { toast: (m: string) => void }) {
                 {c.status === 'closed' ? 'Closed' : `Due ${new Date(c.due_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`}
               </span>
             </div>
+            {c.sorted_by === 'ai' && c.office_reason && (
+              <motion.p initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} className="mt-2 flex items-center gap-1.5 text-[11px] text-lilac" data-testid="sorted-by-ai">
+                <Sparkles size={11} /> Sorted here: {c.office_reason}
+              </motion.p>
+            )}
             <p className="mt-2 font-medium">{c.subject}</p>
             {c.guardian && (
               <p className="text-xs text-mute">
@@ -187,6 +201,16 @@ export function Conversations({ toast }: { toast: (m: string) => void }) {
                 </p>
               ))}
             </div>
+            {c.status === 'open' && c.kind !== 'verify_contact' && (
+              <label className="mt-3 flex items-center gap-2 text-[11px] text-mute">
+                Wrong office? Move to
+                <select value={c.office} onChange={(e) => move(c.id, e.target.value)} className="rounded-full border hairline bg-ink px-2 py-1 text-xs text-paper" aria-label="Move to office">
+                  {OFFICES.map((o) => (
+                    <option key={o}>{o}</option>
+                  ))}
+                </select>
+              </label>
+            )}
             {c.status === 'open' && (
               <div className="mt-3 flex gap-2">
                 <input value={text[c.id] ?? ''} onChange={(e) => setText({ ...text, [c.id]: e.target.value })} placeholder="Answer" className="min-w-0 flex-1 rounded-full border hairline bg-ink px-3 py-1.5 text-sm" />

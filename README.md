@@ -258,6 +258,33 @@ Admin & audit (CI-S8):
 - Nobody can change their own role.
 - The audit search exports to CSV, and each export is itself recorded.
 
+## AI assistance (Phase 9)
+
+Every model call goes through one gateway (`apps/api/src/ai/gateway.ts`). It
+uses the official Anthropic SDK, with model `claude-opus-5-6` by default
+(`AI_MODEL`). The gateway applies the controls of PRD §13.3:
+
+- **Versioned prompts:** they live in `src/ai/prompts.ts`, each with a name, a version, a JSON schema and a timeout. The version is saved with every call.
+- **Checked output:** structured output is checked again against the schema. Bad JSON gets one repair attempt. Each task then runs its own business checks (a percentage of 140 or an issue date in the future fails).
+- **A person takes over:** anything that fails, times out, is refused or is not reachable goes back to a person with a plain reason. Nothing is guessed.
+- **Fallback on a refusal:** server-side fallback (`fallbacks: "default"`) retries a refused request on another model.
+- **Daily limit:** a rupee limit per organisation (`AI_DAILY_LIMIT_PAISE`). An `ai_limit_warning` event is raised at 80%, and `429 DAILY_AI_LIMIT` is returned at 100%.
+- **Call log:** a row in `ai_call` for each call holds the task, prompt version, model, tokens, cost in paise, time taken, the result of the checks and the person's decision (kept, changed or rejected).
+
+Two assistants use it:
+
+- **Document Reader:** on the document check, "Suggest values from the file" reads a class 12 mark sheet. Lilac boxes on the image show where each value was found, and hard-to-read fields are marked. The values are only suggestions: they reach the application when the officer verifies them. A percentage that is not printed is worked out from the totals by code, not by the model.
+- **Reply Sorter:** files a guardian's reply with the right office. Only the message text is sent, never names or contacts. A wrong choice is moved with one click, and the sorter's choice is then recorded as rejected.
+
+Admin & audit has an **AI use** tab: today's spend against the limit, how often
+people keep each assistant's suggestions, and the latest calls.
+
+To turn AI on, set the key in `.env` (`ANTHROPIC_API_KEY=...`). The default
+model needs 30-day data retention; under zero data retention, set
+`AI_MODEL=claude-opus-5-5`. Without a key, AI is off and people type every value.
+`AI_PROVIDER=demo` gives fixed sample readings, so the screens can be tried
+without a key; it is refused in production.
+
 ## Design language: "One Thread"
 
 Midnight ink and warm paper, marigold for the student record, teal for healthy flow,
@@ -278,7 +305,8 @@ repaired). Everything respects `prefers-reduced-motion`.
 - [x] Phase 6: Timetable: feasibility check, generator with backtracking, separate checker, repair by splitting lab groups, compare, submit and approve, capacity check on enrolment, ICS and PDF
 - [x] Phase 7: ParentConnect: recipients with reasons, opt-in consent history, Hindi and English, preview, approval for large or urgent notices, delivery worker with quiet hours and a weekly limit, guardian portal, replies
 - [x] Phase 8: live overview with stuck items and approvals for every office, invitation links, audit export
-- [ ] Phases 9–11: see the implementation plan
+- [x] Phase 9: AI gateway with versioned prompts, schema and business checks, daily rupee limit and a log of every call; Document Reader and Reply Sorter; AI use report
+- [ ] Phases 10–11: see the implementation plan
 
 Screens other than the overview, Admissions, Finance, Timetable, Faculty, Guardians, Setup and Admin & audit are animated placeholders that
 describe what each module will do. All data is illustrative seed data from the PRD
@@ -317,8 +345,9 @@ case study.
   out at the bank is outside the system.
 - The mobile code is shown on screen outside production; SMS arrives in Phase 7.
 - Possible duplicates are flagged, not merged.
-- Suggested values on documents come from the seed; reading them from files is
-  planned with the document AI work.
+- The Document Reader reads class 12 mark sheets only. Identity documents and
+  transfer certificates are still typed by hand.
+- Rupee costs use a fixed exchange rate (`AI_INR_PER_USD`, default 85).
 - If more than one fee structure is approved for an intake, the offer form picks
   the newest; the registrar can change it.
 - A second factor for administrators is planned for the pilot stage (PRD §15.1).

@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 import { useSession } from '../../lib/session'
+import { AiTab } from './AiTab'
 import { HistoryTab } from './HistoryTab'
 import { UsersTab } from './UsersTab'
 
@@ -10,6 +11,7 @@ export default function AdminPage() {
   const tabs = [
     can('user.manage') && { id: 'users', label: 'People', body: <UsersTab /> },
     can('audit.read') && { id: 'history', label: 'History', body: <HistoryTab /> },
+    can('audit.read') && { id: 'ai', label: 'AI use', body: <AiTab /> },
   ].filter(Boolean) as { id: string; label: string; body: React.ReactNode }[]
   const [tab, setTab] = useState(tabs[0]?.id)
   const current = tabs.find((t) => t.id === tab) ?? tabs[0]
