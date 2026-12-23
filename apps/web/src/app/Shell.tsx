@@ -27,7 +27,7 @@ export const NAV = [
   { to: '/app/finance', label: 'Finance', icon: Wallet, hue: '#7EE081', perms: ['fee_plan.read', 'payment.read', 'report.collection'] },
   { to: '/app/timetable', label: 'Timetable', icon: CalendarRange, hue: '#B79CFF', perms: ['timetable.read'] },
   { to: '/app/faculty', label: 'Faculty', icon: Users, hue: '#8EC5FF', perms: ['workload.read', 'workload.self'] },
-  { to: '/app/parents', label: 'Guardians', icon: HeartHandshake, hue: '#FF5D5D', perms: ['guardian.portal', 'guardian_contact.read'] },
+  { to: '/app/parents', label: 'Guardians', icon: HeartHandshake, hue: '#FF5D5D', perms: ['guardian.portal', 'guardian_contact.read', 'notice.send'] },
   { to: '/app/campus', label: 'Campus desk', icon: Building2, hue: '#FF8A5B', perms: ['booking.request', 'booking.approve'] },
   { to: '/app/policies', label: 'Policies', icon: BookOpenText, hue: '#FFD166', perms: ['policy.ask'] },
   { to: '/app/placement', label: 'Placement', icon: Briefcase, hue: '#F78FB3', perms: ['placement.manage'] },

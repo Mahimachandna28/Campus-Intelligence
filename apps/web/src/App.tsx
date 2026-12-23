@@ -13,6 +13,7 @@ import ApplyPage from './pages/ApplyPage'
 import FinancePage from './app/finance/FinancePage'
 import FacultyPage from './app/faculty/FacultyPage'
 import TimetablePage from './app/timetable/TimetablePage'
+import ParentsPage from './app/parents/ParentsPage'
 import { Cursor } from './components/fx/Cursor'
 import { Grain } from './components/fx/Grain'
 import { SessionProvider } from './lib/session'
@@ -35,6 +36,7 @@ function Routed() {
           <Route path="finance" element={<FinancePage />} />
           <Route path="faculty" element={<FacultyPage />} />
           <Route path="timetable" element={<TimetablePage />} />
+          <Route path="parents" element={<ParentsPage />} />
           <Route path=":module" element={<ModuleSoon />} />
         </Route>
       </Routes>

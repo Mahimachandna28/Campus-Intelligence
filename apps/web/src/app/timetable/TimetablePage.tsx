@@ -18,7 +18,7 @@ export default function TimetablePage() {
   const tab = tabs.find((t) => t.id === params.get('tab')) ?? tabs[0]
   if (!tab) return <p className="text-mute">The timetable is not part of your role.</p>
   return (
-    <div>
+    <div className="mx-auto max-w-[1500px] px-5 py-8 md:px-8 md:py-10">
       <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-lilac">Timetable</p>

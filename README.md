@@ -214,6 +214,33 @@ Dr. Kulkarni and B2 (17) Wednesday 10:00 Lab 2 with Arjun Rao, 0 hard conflicts 
 2 of 35 meetings changed. Apply, then **Submit**. Arjun's own week still shows
 version 3 until Dr. Alok Trivedi (registrar) approves version 4 under Approvals.
 
+## ParentConnect (Phase 7)
+
+Notices to guardians and the guardian portal (`/app/parents`, CI-M3 and CI-S6).
+The seed gives Section B's 33 students a guardian each: 28 have agreed to
+timetable messages (21 in Hindi, 7 in English), 3 have not, and 2 links are not
+verified. Riya Verma's father, Sanjay Kumar Verma, signs in to the portal.
+
+| PRD rule | Where it lives |
+|---|---|
+| Recipients: students, then guardians; leave out, with the reason, blocked contacts, unverified links, topics the guardian has not agreed to, adult students who have not chosen to share, and missing e-mail | `recipients` in `src/modules/parents/core.ts` |
+| Consent is opt-in per topic and never edited: each change is a new row; the latest row counts | table `guardian_consent` (INSERT only), `PUT /portal/children/:no/consents` |
+| Preview before sending: 29 to send, 5 not sent, 22 Hindi, 7 English, a sample in each language | `POST /notices/preview` |
+| A text with an empty placeholder cannot be sent | `render`, 422 `EMPTY_PLACEHOLDER` |
+| More than 100 people, or urgent, needs the registrar; never the person who asked | `/send` → `needs_approval`, `/approve` |
+| The worker checks consent again just before each message (withdrawn → `skipped_consent`), keeps normal messages for 08:00 during 20:00–08:00 IST, holds a fourth normal message in seven days for the weekly summary, and retries with "Email delayed" when the provider is down | `deliverBatch`, job `notice.deliver` |
+| Every message also waits in the portal | `GET /portal/children/:no` |
+| A guardian sees only children linked and verified to them; anyone else is 404, never 403 | `child` in `routes.ts` |
+| Replies (up to 1000 characters) go to the right office with a due time; a wrong-number report stops all messages and opens a task | `/replies`, `/guardians/:id/block` |
+| A published timetable becomes a draft notice for the affected sections only | `timetable_published` handler in `events.ts` |
+| Delivery report with masked contacts | `GET /notices/:id/report.csv` |
+
+E-mail goes out over SMTP when `MAIL_SMTP_URL` is set; without it, the API logs
+each message. Try it: sign in as Ritu Saxena, open Guardians → New notice, choose
+TT-CHANGE-02, Section B and APP-2026-0187, and Preview. Then sign in as
+`sanjay@guardian.example` on a phone: the portal speaks Hindi, and **मुझे क्या मिले, बदलें**
+changes what he receives.
+
 ## Design language: "One Thread"
 
 Midnight ink and warm paper, marigold for the student record, teal for healthy flow,
@@ -232,17 +259,20 @@ repaired). Everything respects `prefers-reduced-motion`.
 - [x] Phase 4: Campus Finance: statement import, scored matching, receipts, credit, refunds, waivers, reversals with two people, ledgers, collection summary, journal CSV
 - [x] Phase 5: Faculty workload: teaching groups, load board with limit checks, proposals, exceptions with two people, teacher's own page, allocation handed to the timetable
 - [x] Phase 6: Timetable: feasibility check, generator with backtracking, separate checker, repair by splitting lab groups, compare, submit and approve, capacity check on enrolment, ICS and PDF
-- [ ] Phases 7–11: see the implementation plan
+- [x] Phase 7: ParentConnect: recipients with reasons, opt-in consent history, Hindi and English, preview, approval for large or urgent notices, delivery worker with quiet hours and a weekly limit, guardian portal, replies
+- [ ] Phases 8–11: see the implementation plan
 
-Screens other than the overview, Admissions, Finance, Timetable, Faculty, Setup and Admin & audit are animated placeholders that
+Screens other than the overview, Admissions, Finance, Timetable, Faculty, Guardians, Setup and Admin & audit are animated placeholders that
 describe what each module will do. All data is illustrative seed data from the PRD
 case study.
 
 ## Known limitations
 
 - Rate limits are kept in memory, which is right for one API container only.
-- Invited users cannot set a password yet; the invitation e-mail arrives with
-  ParentConnect's e-mail adapter in Phase 7.
+- Invited users cannot set a password yet.
+- Notices go by e-mail and the portal only; SMS and WhatsApp are not built.
+  The weekly summary that collects held messages is shown in the portal, not
+  yet sent as its own e-mail.
 - Master lists show up to 100 records per kind on the Setup screen; the API pages
   beyond that, the screen does not yet.
 - A CSV row cannot refer to a record created earlier in the same file (import
