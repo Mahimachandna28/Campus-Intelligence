@@ -185,6 +185,35 @@ beside one group each (B1 to Dr. Kulkarni, B2 to Arjun: highest 18, lowest 10).
 Hover Dr. Kulkarni once she is at 18: the extra block turns red and the limit
 line shakes. Sign in as Arjun Rao to see his own week and report an error.
 
+## Timetable (Phase 6)
+
+The timetable studio (`/app/timetable`, CI-S4), the registrar's approvals, and
+everyone's own week. The seed publishes version 3 of the January 2027 DCA
+timetable and opens draft version 4 on the case study: Section B's whole Database
+laboratory (34 students) is in Lab 2 (30 seats) on Tuesday 10:00, while Faculty
+has given Section A's Programming in Python to Dr. Kulkarni at the same time.
+
+| PRD rule | Where it lives |
+|---|---|
+| Hard rules: one teacher, room and group of students in one place at a time (a whole section shares students with its own lab groups); capacity, room type and equipment; qualified, available, within the hour limit | `check` in `src/modules/timetable/solver.ts`, a function separate from the generator |
+| No double booking in a submitted or published version, enforced by the database | exclusion constraints `meeting_teacher_once`, `meeting_room_once`, `meeting_group_once`; frozen meetings cannot change (`meeting_frozen` trigger) |
+| Quick check before generating: "Laboratory hours needed: 34. Available: 30" | `feasibility` |
+| Generator: hardest meeting first (fewest rooms, fewest teachers, largest group), lowest-penalty cell, backtracking, stops after 60 seconds with the best draft; published cells are kept first | `generate` |
+| Penalty = 5 × changed + 3 × teacher runs over 3 h + 2 × student gaps + 1 × preferences | `penalty` |
+| Repair changes as few meetings as possible; a room too small splits the group into lab groups that fit | `repair` |
+| A move that breaks a hard rule is refused with the reason; a second coordinator's stale save gets 409 with the changed cells | `PATCH /timetables/:id/meetings/:meeting` |
+| Submit → registrar approves (never the person who submitted) → publish; people see the published version until then | `/submit`, `/decision`, `GET /me/timetable` |
+| `student_enrolled` checks room capacity for that section only; a conflict on the live version makes a new draft, never a silent change | `sectionGrew` in `core.ts` |
+| Publishing tells only the affected sections and teachers | event `timetable_published` |
+| Exports: a calendar file (ICS) and a PDF per section | `export.ics`, `sections/:section/pdf` |
+
+Try it: sign in as Manoj Patel (timetable coordinator) and open Timetable. Two
+conflicts pulse red. Choose the lab: the free cells glow, and a meeting can be
+dragged onto one. **Repair all** shows B1 (17) Tuesday 14:00 Lab 2 with
+Dr. Kulkarni and B2 (17) Wednesday 10:00 Lab 2 with Arjun Rao, 0 hard conflicts and
+2 of 35 meetings changed. Apply, then **Submit**. Arjun's own week still shows
+version 3 until Dr. Alok Trivedi (registrar) approves version 4 under Approvals.
+
 ## Design language: "One Thread"
 
 Midnight ink and warm paper, marigold for the student record, teal for healthy flow,
@@ -202,9 +231,10 @@ repaired). Everything respects `prefers-reduced-motion`.
 - [x] Phase 3: admissions desk: enquiries, applications, document check, rules, offers with seat holds, enrolment, public form
 - [x] Phase 4: Campus Finance: statement import, scored matching, receipts, credit, refunds, waivers, reversals with two people, ledgers, collection summary, journal CSV
 - [x] Phase 5: Faculty workload: teaching groups, load board with limit checks, proposals, exceptions with two people, teacher's own page, allocation handed to the timetable
-- [ ] Phases 6–11: see the implementation plan
+- [x] Phase 6: Timetable: feasibility check, generator with backtracking, separate checker, repair by splitting lab groups, compare, submit and approve, capacity check on enrolment, ICS and PDF
+- [ ] Phases 7–11: see the implementation plan
 
-Screens other than the overview, Admissions, Finance, Faculty, Setup and Admin & audit are animated placeholders that
+Screens other than the overview, Admissions, Finance, Timetable, Faculty, Setup and Admin & audit are animated placeholders that
 describe what each module will do. All data is illustrative seed data from the PRD
 case study.
 
@@ -225,6 +255,10 @@ case study.
   "Scoring N lines" bar is shown while it runs, not streamed from the server.
 - Payment gateway webhooks (PRD T-15, P1) are not built; payments arrive by
   bank statement only.
+- The timetable checks one intake at a time; a teacher shared with another
+  intake's timetable is not checked across both yet.
+- Generation runs inside the API process (polled for progress), so it is not
+  shared between several API instances.
 - Workload counts planned hours. Replaced or cancelled classes (actual hours)
   arrive with the timetable in Phase 6.
 - A change to a teacher's weekly limit applies at once; limits with a start
