@@ -18,7 +18,7 @@ const SCHEDULE: InstalmentRule[] = [
 const MERIT = { code: 'MERIT-10', name: 'Merit scholarship', percent: 10, applies_to_head: 'tuition' }
 
 describe('fee plan (PRD §6.4 G, test T-02)', () => {
-  it('Riya: 62,000 − 4,800 = 57,200 in 28,600, 14,300 and 14,300', () => {
+  it('T-02: Riya: 62,000 − 4,800 = 57,200 in 28,600, 14,300 and 14,300', () => {
     const p = feePlan({ heads: HEADS, instalments: SCHEDULE, scholarships: [MERIT], admissionDate: '2026-12-12' })
     expect(p.total_paise).toBe(rs(62000))
     expect(p.scholarship_paise).toBe(rs(4800))

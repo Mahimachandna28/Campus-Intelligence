@@ -72,7 +72,7 @@ function upload(text: string, opening: string, closing: string, cookie = farida)
 }
 
 describe('statement import (PRD §6.4 F3–F7, I)', () => {
-  it('refuses a file whose totals do not add up, and imports nothing (TOTAL_MISMATCH)', async () => {
+  it('T-20: refuses a file whose totals do not add up, and imports nothing (TOTAL_MISMATCH)', async () => {
     const r1 = ref('TM')
     const res = await upload(csv([[today, 'UPI-SOMEONE', r1, '', '1200.00']]), '10000.00', '12400.00')
     expect(res.statusCode).toBe(422)
@@ -93,7 +93,7 @@ describe('statement import (PRD §6.4 F3–F7, I)', () => {
     expect((await upload(csv([[today, 'X', ref('P'), '', '1']]), '0', '1', head)).statusCode).toBe(403)
   })
 
-  it('matches by reference, queues the rest, and the same file a second time adds nothing (AC3, T-06)', async () => {
+  it('matches by reference, queues the rest, and the same file a second time adds nothing (T-06, AC3)', async () => {
     const s = await student('Aisha Qureshi', 'Imran Qureshi')
     const lines: [string, string, string, string, string][] = [
       [day(-1), `NEFT-IMRAN QURESHI-${s.no} 2ND INST`, ref('AU'), '', '14,300.00'],
@@ -137,7 +137,7 @@ describe('matching by a person (PRD §6.4 F8, §12.4)', () => {
     return (await get(`/api/v1/payments?status=queued&q=${r}`)).json().items[0]
   }
 
-  it('splits a payment: an instalment, and the rest as credit that can be refunded with two people (AC5, T-07)', async () => {
+  it('splits a payment: an instalment, and the rest as credit that can be refunded with two people (AC5)', async () => {
     const s = await student('Farah Siddiqui', 'Javed Siddiqui')
     const p = await queued('15000', 'UPI-JAVED S-COLLEGE')
     const cands = (await get(`/api/v1/payments/${p.id}/candidates?q=Siddiqui`)).json()
@@ -177,6 +177,28 @@ describe('matching by a person (PRD §6.4 F8, §12.4)', () => {
     const done = (await decide(head)).json()
     expect(done).toMatchObject({ status: 'approved', decided_by: 'Rakesh Jain', effect: { credit_after_paise: 0 } })
     expect((await get(`/api/v1/ledgers/${s.no}`)).json().totals.credit_paise).toBe(0)
+  })
+
+  it('T-21: a payment of 28,600 cannot be split into 28,600 and 100 (422 OVER_ALLOCATED)', async () => {
+    const s = await student('Ishita Rathore', 'Mahesh Rathore')
+    const p = await queued('28600', 'UPI-MAHESH R-COLLEGE')
+    await ownerPool.query(`UPDATE fee_plan_instalment SET paid_paise = 0 WHERE id = $1`, [s.instalments[0]])
+    const r = await post(`/api/v1/payments/${p.id}/allocations`, { allocations: [{ instalment_id: s.instalments[0], amount: 28600 }, { instalment_id: s.instalments[1], amount: 100 }] }, farida, { 'idempotency-key': key() })
+    expect([r.statusCode, r.json().error.code, r.json().error.allocated_paise]).toEqual([422, 'OVER_ALLOCATED', 2870000])
+    expect((await ownerPool.query(`SELECT count(*)::int AS n FROM payment_allocation WHERE payment_id = $1`, [p.id])).rows[0].n).toBe(0)
+  })
+
+  it('T-07: a person cannot approve their own refund: 403 and an audit event', async () => {
+    const s = await student('Tanvi Bhatt', 'Kiran Bhatt')
+    const p = await queued('15000', 'UPI-KIRAN B-COLLEGE')
+    const ok = await post(`/api/v1/payments/${p.id}/allocations`, { allocations: [{ instalment_id: s.instalments[1], amount: 14300 }] }, farida, { 'idempotency-key': key() })
+    expect(ok.statusCode).toBe(201)
+    const both = await dualRoleUser()
+    const own = (await post('/api/v1/refunds', { application_no: s.no, amount: 700, reason: 'Paid ₹700 too much' }, both, { 'idempotency-key': key() })).json()
+    const r = await app.inject({ method: 'POST', url: `/api/v1/finance-requests/${own.id}/decision`, headers: { cookie: both, 'if-match': String(own.version) }, payload: { decision: 'approve' } })
+    expect([r.statusCode, r.json().error.code]).toEqual([403, 'SAME_PERSON'])
+    expect((await ownerPool.query(`SELECT 1 FROM audit_event WHERE action = 'refund.self_approval_refused' AND object_id = $1`, [own.id])).rowCount).toBe(1)
+    expect((await ownerPool.query(`SELECT status FROM finance_request WHERE id = $1`, [own.id])).rows[0].status).toBe('pending')
   })
 
   it('"Not a fee" takes a line out of the queue, and it can come back', async () => {

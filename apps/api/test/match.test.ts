@@ -26,7 +26,7 @@ describe('payment matching (PRD §6.4)', () => {
     expect(nameSimilarity('', 'Riya Verma')).toBe(0)
   })
 
-  it('AC2: Riya first with 68, then Rahul 59 and Kavita 50, and nothing matched automatically', () => {
+  it('T-05, AC2: Riya first with 68, then Rahul 59 and Kavita 50, and nothing matched automatically', () => {
     const r = rank(line, [kavita, rahul, riya])
     expect(r.map((c) => [c.name, c.score, c.reasons])).toEqual([
       ['Riya Verma', 68, { amount: 40, reference: 0, name: 18, date: 10 }],

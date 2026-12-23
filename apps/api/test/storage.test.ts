@@ -21,7 +21,7 @@ describe('document storage (PRD §15.1)', () => {
     expect(a.key).toMatch(/^[a-f0-9]{2}\/[a-f0-9]{40}$/)
   })
 
-  it('serves a file only through a fresh signed link', async () => {
+  it('T-12: serves a file only through a fresh signed link; a changed link is 404', async () => {
     const app = await buildApp({ logger: false })
     const f = await putFile(PNG)
     const url = signedUrl(f.key, f.mime)
@@ -32,7 +32,12 @@ describe('document storage (PRD §15.1)', () => {
     expect(ok.rawPayload.equals(PNG)).toBe(true)
 
     const tampered = url.replace('image%2Fpng', 'application%2Fpdf')
-    expect((await app.inject({ method: 'GET', url: tampered })).statusCode).toBe(403)
+    expect((await app.inject({ method: 'GET', url: tampered })).statusCode).toBe(404)
+    // T-12: the same link with another applicant's file in it looks like a missing file.
+    const other = await putFile(PNG)
+    const swapped = url.replace(f.key, other.key)
+    const r = await app.inject({ method: 'GET', url: swapped })
+    expect([r.statusCode, r.json().error.code]).toEqual([404, 'NOT_FOUND'])
     const old = signedUrl(f.key, f.mime, Date.now() - 10 * 60_000)
     expect((await app.inject({ method: 'GET', url: old })).json().error.code).toBe('LINK_EXPIRED')
     await app.close()

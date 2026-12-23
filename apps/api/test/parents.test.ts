@@ -71,7 +71,7 @@ describe('ParentConnect (CI-M3, PRD §6.3)', () => {
     expect(r.json().error.code).toBe('EMPTY_PLACEHOLDER')
   })
 
-  it('AC2: a guardian who withdraws consent after the preview is skipped when the worker reaches them', async () => {
+  it('T-10, AC2: a guardian who withdraws consent after the preview is skipped when the worker reaches them', async () => {
     setNow(new Date('2027-01-05T06:00:00Z')) // 11:30 in India
     const n = await create(timetableNotice())
     const r = await send('POST', `/api/v1/notices/${n.id}/send`, {}, office, { 'if-match': String(n.version) })

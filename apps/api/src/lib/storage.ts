@@ -53,9 +53,13 @@ export function signedUrl(key: string, mime: string, now = Date.now()) {
   return `/api/v1/files/${key}?m=${encodeURIComponent(mime)}&exp=${exp}&sig=${sign(key, mime, exp)}`
 }
 
-export function checkSignature(key: string, mime: string, exp: number, sig: string, now = Date.now()) {
-  if (!Number.isInteger(exp) || exp < now / 1000) return false
+/** 'bad' for a link someone changed (it may name another person's file), 'expired' for a genuine old link. */
+export function linkState(key: string, mime: string, exp: number, sig: string, now = Date.now()): 'ok' | 'expired' | 'bad' {
+  if (!Number.isInteger(exp)) return 'bad'
   const want = Buffer.from(sign(key, mime, exp))
   const got = Buffer.from(sig)
-  return want.length === got.length && timingSafeEqual(want, got)
+  if (want.length !== got.length || !timingSafeEqual(want, got)) return 'bad'
+  return exp < now / 1000 ? 'expired' : 'ok'
 }
+
+export const checkSignature = (key: string, mime: string, exp: number, sig: string, now = Date.now()) => linkState(key, mime, exp, sig, now) === 'ok'

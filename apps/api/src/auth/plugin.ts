@@ -3,6 +3,7 @@ import cookie from '@fastify/cookie'
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { appPool } from '../db/pool.js'
 import { withTx, type Ctx } from '../db/tx.js'
+import { audit } from '../lib/audit.js'
 import { forbidden, unauthorized } from '../lib/errors.js'
 import { can, type Access } from './permissions.js'
 import { SESSION_COOKIE, hashToken } from './session.js'
@@ -58,6 +59,12 @@ export const authPlugin = fp(async (app: FastifyInstance) => {
     if (access === 'public') return
     if (!req.auth) throw unauthorized()
     if (access === 'authenticated') return
-    if (!can(req.auth.roles, access)) throw forbidden()
+    if (!can(req.auth.roles, access)) {
+      // Every refusal is kept (T-13): who tried which route, and what it needed.
+      await withTx(req.ctx(), (db) =>
+        audit(db, 'access.refused', { type: 'route', id: null }, { after: { method: req.method, route: req.routeOptions.url, params: req.params, needs: access } }),
+      ).catch((e) => req.log.error(e))
+      throw forbidden()
+    }
   })
 })

@@ -63,7 +63,7 @@ describe('workload board (CI-S5, PRD §6.7)', () => {
     expect([share.highest, share.lowest]).toEqual([18, 10])
   })
 
-  it('refuses 4 more hours for Dr. Kulkarni (AC1) and Leena for databases (AC2); nothing is half-saved', async () => {
+  it('T-18: refuses 4 more hours for Dr. Kulkarni (AC1) and Leena for databases (AC2); nothing is half-saved', async () => {
     const b = await board()
     const neha = who(b, 'Dr. Neha Kulkarni').id
     const over = await post('/api/v1/teaching-assignments/batch', { assignments: [{ group_id: lab(b, 'B1').id, teacher_id: neha }, { group_id: lab(b, 'B2').id, teacher_id: neha }] }, head, key())

@@ -141,6 +141,15 @@ describe('documents', () => {
     no = (await create(officer, '/api/v1/applications', person())).json().application_no
   })
 
+  it('T-13: accounts opening a real mark sheet gets 403, and the attempt is written to history', async () => {
+    const m = await upload(no, 'class_12_marksheet')
+    expect(m.statusCode).toBe(201)
+    const r = await call('GET', accounts, `/api/v1/applications/${no}`)
+    expect(r.statusCode).toBe(403)
+    const { rows } = await ownerPool.query(`SELECT after FROM audit_event WHERE action = 'access.refused' AND after->'params'->>'no' = $1`, [no])
+    expect(rows[0].after).toMatchObject({ method: 'GET', route: '/api/v1/applications/:no', needs: 'application.read' })
+  })
+
   it('refuses a file that is not really a PDF, JPG or PNG', async () => {
     const res = await upload(no, 'identity', FAKE_PDF)
     expect(res.statusCode).toBe(422)
@@ -178,7 +187,11 @@ describe('documents', () => {
     expect(ok.json().class_12_percent).toBe(71.4)
   })
 
-  it('AC2: a returned document blocks Recommend with 422 DOCUMENT_MISSING naming it', async () => {
+  it('T-03, AC2: a returned document blocks Recommend with 422 DOCUMENT_MISSING naming it', async () => {
+    // Its own application, so the test also runs alone (npm run test:p0).
+    const no = (await create(officer, '/api/v1/applications', person())).json().application_no
+    await upload(no, 'transfer_certificate')
+    await act(no, 'submit')
     const tc = await doc(no, 'transfer_certificate')
     await call('POST', officer, `/api/v1/applications/${no}/documents/${tc.id}/return`, { reason: 'Still blurred, please rescan.' }, { 'if-match': String(tc.version) })
     const res = await act(no, 'recommend')
@@ -230,7 +243,7 @@ describe('eligibility, offer and seats', () => {
     expect(seats).toMatchObject({ capacity: 60, enrolled: 0, held: 1, free: 59 })
   })
 
-  it('AC1: one free seat and two approvals at the same moment: one seat, one 409 NO_SEAT', async () => {
+  it('T-01, AC1: one free seat and two approvals at the same moment: one seat, one 409 NO_SEAT', async () => {
     const [a, b] = [await eligibleApplication(), await eligibleApplication()]
     await act(a, 'recommend')
     await act(b, 'recommend')
@@ -240,7 +253,7 @@ describe('eligibility, offer and seats', () => {
     expect((await call('GET', registrar, `/api/v1/sections/${sectionTiny}/seats`)).json().free).toBe(0)
   })
 
-  it('AC3: when the reply time passes without acceptance, the hold ends and a seat frees up', async () => {
+  it('T-04, AC3: when the reply time passes without acceptance, the hold ends and a seat frees up', async () => {
     const { expireHolds } = await import('../src/modules/admissions/offers.js')
     const { withTx } = await import('../src/db/tx.js')
     const holder = (await ownerPool.query(`SELECT a.application_no, a.organization_id, h.id FROM seat_hold h JOIN application a ON a.id = h.application_id WHERE h.section_id = $1 AND h.status = 'active'`, [sectionTiny])).rows[0]

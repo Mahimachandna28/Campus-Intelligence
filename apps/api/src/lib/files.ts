@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { ApiError } from './errors.js'
-import { checkSignature, getFile } from './storage.js'
+import { getFile, linkState } from './storage.js'
 
 /** GET /api/v1/files/{key}: only with a valid, unexpired signature from signedUrl. */
 export async function fileRoutes(app: FastifyInstance) {
@@ -9,7 +9,10 @@ export async function fileRoutes(app: FastifyInstance) {
     const { a, b } = z.object({ a: z.string().regex(/^[a-f0-9]{2}$/), b: z.string().regex(/^[a-f0-9]{40}$/) }).parse(req.params)
     const q = z.object({ m: z.enum(['application/pdf', 'image/jpeg', 'image/png']), exp: z.coerce.number().int(), sig: z.string().max(100) }).parse(req.query)
     const key = `${a}/${b}`
-    if (!checkSignature(key, q.m, q.exp, q.sig)) throw new ApiError(403, 'LINK_EXPIRED', 'This link has expired. Open the document again.')
+    // A changed link looks exactly like a missing file (T-12).
+    const state = linkState(key, q.m, q.exp, q.sig)
+    if (state === 'bad') throw new ApiError(404, 'NOT_FOUND', 'Not found.')
+    if (state === 'expired') throw new ApiError(403, 'LINK_EXPIRED', 'This link has expired. Open the document again.')
     const buf = await getFile(key).catch(() => {
       throw new ApiError(404, 'NOT_FOUND', 'Not found.')
     })

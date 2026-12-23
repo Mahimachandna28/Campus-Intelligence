@@ -43,7 +43,7 @@ const openVersion = async () => {
 const mine = async (cookie = arjun) => (await get('/api/v1/me/timetable', cookie)).json() as { published: { number: number }[]; meetings: { course_code: string; group: string; day: number; starts: string; room: string; version: number }[] }
 
 describe('timetable studio (CI-S4, PRD §6.2)', () => {
-  it('AC1: shows one ROOM_CAPACITY conflict with 34 and 30, and the teacher clash', async () => {
+  it('T-08, AC1: shows one ROOM_CAPACITY conflict with 34 and 30, and the teacher clash', async () => {
     const v = await openVersion()
     expect(v).toMatchObject({ number: 4, status: 'draft' })
     expect(v.conflicts.map((c) => c.code).sort()).toEqual(['ROOM_CAPACITY', 'TEACHER_CLASH'])
@@ -68,7 +68,7 @@ describe('timetable studio (CI-S4, PRD §6.2)', () => {
     expect(back.statusCode).toBe(200)
   })
 
-  it('AC2: repair gives 0 hard conflicts, two groups of 17 and 2 changed meetings', async () => {
+  it('T-09, AC2: repair gives 0 hard conflicts, two groups of 17 and 2 changed meetings', async () => {
     const v = await openVersion()
     const proposal = (await send('POST', `/api/v1/timetables/${v.id}/repair-proposals`, { conflict_ids: v.conflicts.map((c) => c.id) })).json()
     expect(proposal).toMatchObject({ ok: true, hard_before: 2, hard_after: 0, changed_meetings: 2 })
@@ -137,7 +137,7 @@ describe('timetable studio (CI-S4, PRD §6.2)', () => {
     await ownerPool.query(`UPDATE teaching_group SET students = 5 WHERE id = $1`, [g.id])
   })
 
-  it('AC3: with laboratory demand 34 and supply 30, generate stops before the algorithm', async () => {
+  it('T-11, AC3: with laboratory demand 34 and supply 30, generate stops before the algorithm', async () => {
     await ownerPool.query(`UPDATE room SET status = 'out_of_service' WHERE code = 'LAB-1'`)
     await ownerPool.query(`UPDATE course SET hours_per_week = 14 WHERE code = 'DCA-OAL'`)
     try {
