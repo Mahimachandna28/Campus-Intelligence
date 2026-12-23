@@ -18,7 +18,7 @@ export async function sendMail(m: Mail): Promise<void> {
     return
   }
   if (!config.MAIL_SMTP_URL) {
-    console.log(`[mail] to ${m.to}: ${m.subject}`)
+    console.log(`[mail] to ${m.to}: ${m.subject}\n${m.text}`)
     return
   }
   await smtp(new URL(config.MAIL_SMTP_URL), m)

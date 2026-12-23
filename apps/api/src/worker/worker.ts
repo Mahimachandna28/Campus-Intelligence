@@ -8,6 +8,7 @@ import { systemUser } from '../db/system-user.js'
 import '../modules/admissions/events.js'
 import '../modules/timetable/events.js'
 import '../modules/parents/events.js'
+import '../modules/admin/events.js'
 
 /**
  * Background worker (PRD §8, §14.1): the same code, started in worker mode.

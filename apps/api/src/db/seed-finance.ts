@@ -61,5 +61,9 @@ export async function seedFinance(db: pg.PoolClient, orgId: string) {
   ]
   const before = opening + sum(first)
   await importStatement(db, { bank_account_id: acct, file_name: 'sbi-4471-this-week.csv', file_sha256: 'seed-week', opening_paise: before, closing_paise: before + sum(week), lines: week })
+  // Receipts were issued the morning after the bank credited the money.
+  await db.query(`UPDATE receipt r SET issued_at = (p.value_date + 1)::timestamp AT TIME ZONE 'Asia/Kolkata' + interval '11 hours' FROM payment p WHERE p.id = r.payment_id AND (p.value_date + 1) < current_date`)
+  // Lines that nobody has matched have been waiting since the day the bank credited them.
+  await db.query(`UPDATE payment SET status_changed_at = value_date::timestamp AT TIME ZONE 'Asia/Kolkata' + interval '10 hours' WHERE status = 'queued'`)
   return true
 }

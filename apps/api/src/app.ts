@@ -20,6 +20,8 @@ import { financeRoutes } from './modules/finance/index.js'
 import { workloadRoutes } from './modules/workload/routes.js'
 import { timetableRoutes } from './modules/timetable/routes.js'
 import { parentRoutes } from './modules/parents/routes.js'
+import { overviewRoutes } from './modules/overview/routes.js'
+import { acceptRoutes } from './modules/admin/accept.js'
 
 export async function buildApp(opts: { logger?: boolean } = {}): Promise<FastifyInstance> {
   const app = Fastify({
@@ -70,6 +72,8 @@ export async function buildApp(opts: { logger?: boolean } = {}): Promise<Fastify
   await app.register(workloadRoutes)
   await app.register(timetableRoutes)
   await app.register(parentRoutes)
+  await app.register(overviewRoutes)
+  await app.register(acceptRoutes)
 
   app.get('/api/v1/health', { config: { access: 'public' } }, async () => ({ status: 'ok', time: new Date().toISOString() }))
 

@@ -59,5 +59,10 @@ export async function seedWorkload(db: pg.PoolClient, orgId: string) {
     `INSERT INTO teaching_assignment (teaching_group_id, teacher_id, hours, status, ended_at, ended_reason) VALUES ($1, $2, 2, 'ended', now(), 'Split into B1 and B2: Lab 2 has 30 seats')`,
     [group['DCA-DBL/B'], await teacher('Dr. Neha Kulkarni')],
   )
+  // Waiting for the registrar: two extra hours for Arjun Rao while a guest teacher is found.
+  await db.query(
+    `INSERT INTO load_exception (teacher_id, extra_hours, reason, ends_on) VALUES ($1, 2, 'Covers the Database laboratory until the guest teacher joins in February', '2027-02-28')`,
+    [await teacher('Arjun Rao')],
+  )
   return true
 }
