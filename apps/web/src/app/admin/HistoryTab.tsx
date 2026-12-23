@@ -55,13 +55,19 @@ export function HistoryTab() {
 
   return (
     <div>
-      <div className="flex gap-1 rounded-2xl border hairline bg-ink-2 p-1 sm:w-fit">
-        {FILTERS.map((f) => (
-          <button key={f.label} onClick={() => setAction(f.action)} className="relative flex-1 rounded-xl px-4 py-2 text-xs sm:flex-none">
-            {action === f.action && <motion.span layoutId="hist-filter" className="absolute inset-0 rounded-xl bg-paper/10" transition={{ type: 'spring', stiffness: 400, damping: 30 }} />}
-            <span className="relative">{f.label}</span>
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-1 gap-1 rounded-2xl border hairline bg-ink-2 p-1 sm:w-fit sm:flex-none">
+          {FILTERS.map((f) => (
+            <button key={f.label} onClick={() => setAction(f.action)} className="relative flex-1 rounded-xl px-4 py-2 text-xs sm:flex-none">
+              {action === f.action && <motion.span layoutId="hist-filter" className="absolute inset-0 rounded-xl bg-paper/10" transition={{ type: 'spring', stiffness: 400, damping: 30 }} />}
+              <span className="relative">{f.label}</span>
+            </button>
+          ))}
+        </div>
+        {/* The export is itself recorded in this history. */}
+        <a href={`/api/v1/admin/audit-events.csv${action ? `?action=${action}` : ''}`} className="rounded-2xl border hairline px-4 py-2.5 text-xs text-paper/80 hover:border-paper/40">
+          Export CSV
+        </a>
       </div>
 
       {state === 'loading' && (

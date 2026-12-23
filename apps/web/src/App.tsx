@@ -2,6 +2,7 @@ import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { AnimatePresence } from 'motion/react'
 import Landing from './pages/Landing'
 import Login from './pages/Login'
+import AcceptInvite from './pages/AcceptInvite'
 import Shell from './app/Shell'
 import Overview from './app/Overview'
 import ModuleSoon from './app/ModuleSoon'
@@ -26,6 +27,7 @@ function Routed() {
       <Routes location={loc} key={top}>
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/accept/:token" element={<AcceptInvite />} />
         <Route path="/apply/:org" element={<ApplyPage />} />
         <Route path="/app" element={<Shell />}>
           <Route index element={<Overview />} />

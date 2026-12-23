@@ -241,6 +241,23 @@ TT-CHANGE-02, Section B and APP-2026-0187, and Preview. Then sign in as
 `sanjay@guardian.example` on a phone: the portal speaks Hindi, and **मुझे क्या मिले, बदलें**
 changes what he receives.
 
+## Overview, approvals and admin (Phase 8)
+
+The overview (`/app`, CI-S1) is built from live records by `GET /overview`
+(`src/modules/overview/routes.ts`). Each office sees only what its role allows.
+
+- **Pipeline:** real counts per stage; click a stage for the people in it.
+- **Stuck today:** what has waited longer than it should, longest first, each with its next step. That covers applications idle for 3 days or more, money not matched after a day, timetable drafts with conflicts, delayed e-mails, overdue guardian replies and teachers' reports.
+- **Waiting for you:** swipe right to approve, left to send back. Timetables, load exceptions, refunds, waivers, reversals and large notices are decided here with the same rules as their own screens. Offers open the application, because they need a section and fee plan. Your own requests show as waiting for someone else.
+- **Reports:** free seats in the busiest section, fees collected over 30 days, and unmatched money by age.
+
+Admin & audit (CI-S8):
+
+- An invitation e-mails a one-time link, valid for 7 days. Only its hash is stored, and the person chooses their own password at `/accept/:token`.
+- Access ends on the given date.
+- Nobody can change their own role.
+- The audit search exports to CSV, and each export is itself recorded.
+
 ## Design language: "One Thread"
 
 Midnight ink and warm paper, marigold for the student record, teal for healthy flow,
@@ -260,7 +277,8 @@ repaired). Everything respects `prefers-reduced-motion`.
 - [x] Phase 5: Faculty workload: teaching groups, load board with limit checks, proposals, exceptions with two people, teacher's own page, allocation handed to the timetable
 - [x] Phase 6: Timetable: feasibility check, generator with backtracking, separate checker, repair by splitting lab groups, compare, submit and approve, capacity check on enrolment, ICS and PDF
 - [x] Phase 7: ParentConnect: recipients with reasons, opt-in consent history, Hindi and English, preview, approval for large or urgent notices, delivery worker with quiet hours and a weekly limit, guardian portal, replies
-- [ ] Phases 8–11: see the implementation plan
+- [x] Phase 8: live overview with stuck items and approvals for every office, invitation links, audit export
+- [ ] Phases 9–11: see the implementation plan
 
 Screens other than the overview, Admissions, Finance, Timetable, Faculty, Guardians, Setup and Admin & audit are animated placeholders that
 describe what each module will do. All data is illustrative seed data from the PRD
@@ -269,7 +287,6 @@ case study.
 ## Known limitations
 
 - Rate limits are kept in memory, which is right for one API container only.
-- Invited users cannot set a password yet.
 - Notices go by e-mail and the portal only; SMS and WhatsApp are not built.
   The weekly summary that collects held messages is shown in the portal, not
   yet sent as its own e-mail.
