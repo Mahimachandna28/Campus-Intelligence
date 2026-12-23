@@ -6,6 +6,7 @@ import { seedAdmissions } from './seed-admissions.js'
 import { seedFinance } from './seed-finance.js'
 import { seedWorkload } from './seed-workload.js'
 import { seedTimetable } from './seed-timetable.js'
+import { seedParents } from './seed-parents.js'
 
 // Demo data from the PRD case study. Illustrative names; development only.
 export const DEMO_PASSWORD = 'campus-demo-2026'
@@ -57,6 +58,7 @@ export async function seed() {
     const finance = await seedFinance(db, orgId)
     const workload = await seedWorkload(db, orgId)
     const timetable = await seedTimetable(db, orgId)
+    const parents = await seedParents(db, orgId)
     // A second institution, used to prove tenant isolation.
     const other = await db.query(
       `INSERT INTO organization (name, slug) VALUES ('Narmada Skills Academy', 'narmada')
@@ -78,6 +80,7 @@ export async function seed() {
     console.log(`seeded ${USERS.length} demo users. Password for all: ${DEMO_PASSWORD}`)
     console.log(masters ? 'seeded the DCA January 2027 master data' : 'master data already present')
     console.log(admissions ? 'seeded admissions: APP-2026-0187 and DCA-B with 33 enrolled' : 'admissions already present')
+    console.log(parents ? 'seeded guardians: Section B, 28 agreed to timetable messages, 3 not, 2 unverified; Sanjay Verma for Riya' : 'guardians already present')
     console.log(timetable ? 'seeded timetable: version 3 published, version 4 draft with 2 hard conflicts' : 'timetable already present')
     console.log(finance ? 'seeded finance: 33 receipts up to RCT-2026-1128 and this week\'s queue' : 'finance already present')
   } catch (e) {

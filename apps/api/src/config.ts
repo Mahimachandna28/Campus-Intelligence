@@ -17,6 +17,13 @@ const Env = z.object({
   STORAGE_DIR: z.string().default('.storage'),
   // Signs short-lived file links. Must be set to a long random value in production.
   FILE_SIGNING_SECRET: z.string().min(16).default('dev-only-file-signing-secret'),
+  // Email (PRD §6.3): smtp://host:port, e.g. Mailpit at smtp://localhost:1025. Unset: written to the log.
+  MAIL_SMTP_URL: z.string().optional(),
+  MAIL_FROM: z.string().default('Malwa Institute <office@malwainstitute.example>'),
+  // AI gateway (PRD §6.9 / Phase 9): unset means the gateway is off and people type the fields.
+  ANTHROPIC_API_KEY: z.string().optional(),
+  AI_MODEL: z.string().default('claude-haiku-5-5'),
+  AI_DAILY_LIMIT_PAISE: z.coerce.number().int().min(0).default(20_000),
 })
 
 export const config = Env.parse(process.env)

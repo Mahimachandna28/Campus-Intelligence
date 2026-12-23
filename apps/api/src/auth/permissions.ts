@@ -49,6 +49,10 @@ const P = {
   'policy.approve': ['registrar'],
   'guardian_contact.read': ['admissions_officer', 'accounts_officer', 'registrar'],
   'guardian.portal': ['guardian'],
+  // ParentConnect (PRD §6.3): offices send notices; the registrar approves large or urgent ones.
+  'notice.send': ['admissions_officer', 'accounts_officer', 'registrar', 'timetable_coordinator'],
+  'notice.approve': ['registrar'],
+  'guardian.manage': ['admissions_officer', 'registrar'],
   // Master data (PRD §5.1): programmes, sections, rooms, teachers, courses, slots.
   'masters.read': ['registrar', 'admissions_officer', 'accounts_officer', 'finance_head', 'timetable_coordinator', 'head_of_department', 'campus_administrator', 'system_administrator'],
   'masters.manage': ['system_administrator', 'registrar'],
