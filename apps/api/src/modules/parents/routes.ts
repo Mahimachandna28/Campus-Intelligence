@@ -10,6 +10,9 @@ import { idempotent } from '../../lib/idempotency.js'
 import { mask } from '../../lib/mail.js'
 import { ifMatch } from '../../lib/versioning.js'
 import { consents, dispatch, isAdult, OFFICE, preview, TOPICS, type Audience } from './core.js'
+import { review } from '../../ai/gateway.js'
+import { OFFICES } from '../../ai/prompts.js'
+import { enqueue } from '../../lib/jobs.js'
 
 const Id = z.object({ id: z.string().uuid() })
 const No = z.object({ no: z.string().regex(/^APP-\d{4}-\d{4}$/) })
@@ -231,7 +234,7 @@ export async function parentRoutes(app: FastifyInstance) {
     withTx(req.ctx(), async (db) => ({
       items: (
         await db.query(
-          `SELECT c.id, c.kind, c.subject, c.office, c.due_at, c.status, c.created_at, g.full_name AS guardian, coalesce(st.full_name, a.full_name) AS student,
+          `SELECT c.id, c.kind, c.subject, c.office, c.office_reason, c.sorted_by, c.due_at, c.status, c.created_at, g.full_name AS guardian, coalesce(st.full_name, a.full_name) AS student,
                   (SELECT json_agg(json_build_object('from_guardian', m.from_guardian, 'body', m.body, 'at', m.created_at) ORDER BY m.created_at) FROM conversation_message m WHERE m.conversation_id = c.id) AS messages
              FROM conversation c LEFT JOIN guardian g ON g.id = c.guardian_id LEFT JOIN application a ON a.id = c.application_id LEFT JOIN student st ON st.application_id = a.id
             ORDER BY c.status, c.due_at LIMIT 100`,
@@ -248,7 +251,28 @@ export async function parentRoutes(app: FastifyInstance) {
       if (!c) throw notFound('No such conversation.')
       await db.query(`INSERT INTO conversation_message (conversation_id, from_guardian, body) VALUES ($1, false, $2)`, [id, body.body])
       if (body.close) await db.query(`UPDATE conversation SET status = 'closed', version = version + 1 WHERE id = $1`, [id])
+      // Answered where the sorter put it: the sorting was right.
+      const call = (await db.query(`SELECT id FROM ai_call WHERE object_id = $1 AND task = 'sort-reply' AND status = 'ok' ORDER BY created_at DESC LIMIT 1`, [id])).rows[0]
+      if (call) await review(db, call.id, 'accepted')
       return { message: body.close ? 'Answered and closed' : 'Answer sent' }
+    })
+  })
+
+  /** Move a conversation to another office: one click, and the sorter's choice is marked wrong. */
+  app.patch('/api/v1/conversations/:id', { config: { access: 'guardian_contact.read' } }, async (req) => {
+    const { id } = Id.parse(req.params)
+    const body = z.object({ office: z.enum(OFFICES) }).strict().parse(req.body)
+    return withTx(req.ctx(), async (db) => {
+      const c = (await db.query(`SELECT office, sorted_by FROM conversation WHERE id = $1 FOR UPDATE`, [id])).rows[0]
+      if (!c) throw notFound('No such conversation.')
+      if (c.office === body.office) return { message: `Already with the ${body.office}` }
+      await db.query(`UPDATE conversation SET office = $2, sorted_by = 'staff', office_reason = NULL, version = version + 1 WHERE id = $1`, [id, body.office])
+      if (c.sorted_by === 'ai') {
+        const call = (await db.query(`SELECT id FROM ai_call WHERE object_id = $1 AND task = 'sort-reply' ORDER BY created_at DESC LIMIT 1`, [id])).rows[0]
+        if (call) await review(db, call.id, 'rejected')
+      }
+      await audit(db, 'conversation.move', { type: 'conversation', id }, { before: { office: c.office }, after: { office: body.office } })
+      return { message: `Moved to the ${body.office}` }
     })
   })
 
@@ -325,6 +349,8 @@ export async function parentRoutes(app: FastifyInstance) {
         )
       ).rows[0]
       await db.query(`INSERT INTO conversation_message (conversation_id, from_guardian, body) VALUES ($1, true, $2)`, [conv.id, body.message])
+      // The Reply Sorter may file it with a better office; staff can move it back with one click.
+      await enqueue(db, 'conversation.sort', { conversation_id: conv.id })
       return { status: 201, body: { id: conv.id, message: `Sent to the ${conv.office}. They answer within two working days.` } }
     })
   })

@@ -22,11 +22,16 @@ const Env = z.object({
   MAIL_FROM: z.string().default('Malwa Institute <office@malwainstitute.example>'),
   // AI gateway (PRD §6.9 / Phase 9): unset means the gateway is off and people type the fields.
   ANTHROPIC_API_KEY: z.string().optional(),
-  AI_MODEL: z.string().default('claude-haiku-5-5'),
+  // claude: the model, when ANTHROPIC_API_KEY is set. demo: a fixed sample reading for trying the screens without a key (never in production). off: people type everything.
+  AI_PROVIDER: z.enum(['claude', 'demo', 'off']).default('claude'),
+  AI_MODEL: z.string().default('claude-opus-5-6'),
+  // Rupees per US dollar, to keep the daily limit in rupees.
+  AI_INR_PER_USD: z.coerce.number().positive().default(85),
   AI_DAILY_LIMIT_PAISE: z.coerce.number().int().min(0).default(20_000),
 })
 
 export const config = Env.parse(process.env)
+if (config.NODE_ENV === 'production' && config.AI_PROVIDER === 'demo') throw new Error('AI_PROVIDER=demo gives sample readings and is not allowed in production.')
 if (config.NODE_ENV === 'production' && config.FILE_SIGNING_SECRET.startsWith('dev-only')) {
   throw new Error('Set FILE_SIGNING_SECRET in production.')
 }

@@ -22,6 +22,7 @@ import { timetableRoutes } from './modules/timetable/routes.js'
 import { parentRoutes } from './modules/parents/routes.js'
 import { overviewRoutes } from './modules/overview/routes.js'
 import { acceptRoutes } from './modules/admin/accept.js'
+import { aiRoutes } from './modules/ai/routes.js'
 
 export async function buildApp(opts: { logger?: boolean } = {}): Promise<FastifyInstance> {
   const app = Fastify({
@@ -74,6 +75,7 @@ export async function buildApp(opts: { logger?: boolean } = {}): Promise<Fastify
   await app.register(parentRoutes)
   await app.register(overviewRoutes)
   await app.register(acceptRoutes)
+  await app.register(aiRoutes)
 
   app.get('/api/v1/health', { config: { access: 'public' } }, async () => ({ status: 'ok', time: new Date().toISOString() }))
 

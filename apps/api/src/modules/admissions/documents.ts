@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { z } from 'zod'
+import { review } from '../../ai/gateway.js'
 import type { Db } from '../../db/pool.js'
 import { withTx } from '../../db/tx.js'
 import { audit } from '../../lib/audit.js'
@@ -113,6 +114,12 @@ export async function documentRoutes(app: FastifyInstance) {
       if (body.fields.percent !== undefined && d.kind === 'class_12_marksheet') {
         await db.query(`UPDATE application SET class_12_percent = $2, version = version + 1 WHERE id = $1`, [a.id, body.fields.percent])
       }
+      // The officer's decision on a model's reading, kept with the call (§13.3).
+      const ai = d.suggested?._ai as { call_id?: string } | undefined
+      if (ai?.call_id) {
+        const same = (['name_on_document', 'percent', 'issued_on'] as const).every((k) => (body.fields[k] ?? null) === (d.suggested[k] ?? null))
+        await review(db, ai.call_id, same ? 'accepted' : 'edited')
+      }
       await startReview(db, a)
       const nameDiffers = !!body.fields.name_on_document && normalise(body.fields.name_on_document) !== normalise(a.full_name)
       await audit(db, 'document.verify', { type: 'application_document', id }, { before: { status: d.status }, after: { status: 'verified', fields: body.fields, name_differs: nameDiffers } })
@@ -131,6 +138,8 @@ export async function documentRoutes(app: FastifyInstance) {
       if (d.version !== seen) throw conflict('VERSION_CHANGED', 'Someone else changed this document. Reload it.', { current_version: d.version })
       if (d.status === 'verified') throw new ApiError(409, 'ALREADY_VERIFIED', 'A verified document cannot be returned.')
       await db.query(`UPDATE application_document SET status = 'returned', return_reason = $2, version = version + 1 WHERE id = $1`, [id, body.reason])
+      const ai = d.suggested?._ai as { call_id?: string } | undefined
+      if (ai?.call_id) await review(db, ai.call_id, 'rejected')
       await startReview(db, a)
       await audit(db, 'document.return', { type: 'application_document', id }, { before: { status: d.status }, after: { status: 'returned', reason: body.reason } })
       // ParentConnect tells the applicant (Phase 7).

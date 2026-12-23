@@ -148,7 +148,7 @@ describe('ParentConnect (CI-M3, PRD §6.3)', () => {
     const too = await send('POST', '/api/v1/portal/children/APP-2026-0187/replies', { message: 'x'.repeat(1001) }, sanjay, key())
     expect(too.statusCode).toBe(400)
     const list = (await get('/api/v1/conversations')).json().items
-    expect(list.find((c: { student: string }) => c.student === 'Riya Verma')).toMatchObject({ office: 'Admissions office', status: 'open' })
+    expect(list.find((c: { id: string }) => c.id === r.json().id)).toMatchObject({ student: 'Riya Verma', office: 'Admissions office', status: 'open' })
   })
 
   it('a wrong-number report stops all messages to that contact and creates a task', async () => {
