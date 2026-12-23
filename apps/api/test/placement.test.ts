@@ -112,6 +112,9 @@ describe('the officer', () => {
     const draft = (await ownerPool.query(`SELECT o.id, o.version, e.id AS employer, e.version AS ev FROM job_opening o JOIN employer e ON e.id = o.employer_id WHERE o.title = 'Billing Executive'`)).rows[0]
     expect((await send('POST', `/api/v1/placement/openings/${draft.id}/publish`, {}, vikram, draft.version)).json().error.code).toBe('EMPLOYER_NOT_APPROVED')
     expect((await send('POST', `/api/v1/placement/employers/${draft.employer}/decision`, { decision: 'approve' }, vikram, draft.ev)).statusCode).toBe(403)
+    const queue = (await app.inject({ method: 'GET', url: '/api/v1/placement/employers/pending', headers: { cookie: alok } })).json().items
+    expect(queue.map((e: { id: string }) => e.id)).toContain(draft.employer)
+    expect((await app.inject({ method: 'GET', url: '/api/v1/placement/employers/pending', headers: { cookie: vikram } })).statusCode).toBe(403)
     expect((await send('POST', `/api/v1/placement/employers/${draft.employer}/decision`, { decision: 'approve' }, alok, draft.ev)).statusCode).toBe(200)
     const res = await send('POST', `/api/v1/placement/openings/${draft.id}/publish`, {}, vikram, draft.version)
     const agreed = Number((await ownerPool.query(`SELECT count(*) FROM placement_consent WHERE withdrawn_at IS NULL`)).rows[0].count)

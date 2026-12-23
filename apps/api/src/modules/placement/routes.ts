@@ -62,6 +62,18 @@ export async function placementRoutes(app: FastifyInstance) {
   app.get('/api/v1/placement/employers', { config: { access: 'placement.manage' } }, async (req) =>
     withTx(req.ctx(), async (db) => ({ items: (await db.query(`SELECT id, name, city, contact_name, contact_email, status, version FROM employer ORDER BY status DESC, name`)).rows })),
   )
+  /** The registrar's queue: employers waiting for approval, with the openings they drafted. */
+  app.get('/api/v1/placement/employers/pending', { config: { access: 'employer.approve' } }, async (req) =>
+    withTx(req.ctx(), async (db) => ({
+      items: (
+        await db.query(
+          `SELECT e.id, e.name, e.city, e.contact_name, e.contact_email, e.status, e.version, u.full_name AS added_by,
+                  coalesce((SELECT json_agg(o.title ORDER BY o.title) FROM job_opening o WHERE o.employer_id = e.id), '[]') AS openings
+             FROM employer e LEFT JOIN app_user u ON u.id = e.created_by WHERE e.status = 'pending' ORDER BY e.created_at`,
+        )
+      ).rows,
+    })),
+  )
   app.post('/api/v1/placement/employers', { config: { access: 'placement.manage' } }, async (req, reply) => {
     const b = z.object({ name: z.string().trim().min(2).max(160), city: z.string().trim().min(2).max(80), contact_name: z.string().trim().min(2).max(120), contact_email: z.string().email() }).strict().parse(req.body)
     const out = await withTx(req.ctx(), async (db) => {
