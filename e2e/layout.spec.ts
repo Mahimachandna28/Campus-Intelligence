@@ -25,6 +25,12 @@ const SCREENS: { path: string; who: string | null }[] = [
   { path: '/app/setup', who: staff('alok') },
   { path: '/app/admin', who: staff('admin') },
   { path: '/app/parents', who: 'sanjay@guardian.example' },
+  { path: '/app/campus', who: staff('neha') },
+  { path: '/app/campus', who: staff('sunita') },
+  { path: '/app/policies', who: 'riya@student.example' },
+  { path: '/app/policies', who: staff('alok') },
+  { path: '/app/placement', who: staff('vikram') },
+  { path: '/app/placement', who: 'aarav@student.example' },
 ]
 
 async function check(page: Page, path: string) {

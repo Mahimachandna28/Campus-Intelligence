@@ -18,8 +18,8 @@ type Detail = {
 
 // The portal speaks the guardian's language (§6.3 G); the office screens stay in English.
 const L = {
-  en: { hello: 'Namaste', fees: 'Fees', paid: 'paid', due: 'due', next: 'Next instalment', week: 'This week', messages: 'Messages', none: 'No new messages', change: 'Change what I receive', reply: 'Reply', send: 'Send', receipts: 'Receipts', save: 'Save', days: ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], topics: { timetable: 'Timetable changes', fees: 'Fees', attendance: 'Attendance', general: 'General notices' }, lang: 'Language', delayed: 'Email delayed: shown here' },
-  hi: { hello: 'नमस्ते', fees: 'शुल्क', paid: 'जमा', due: 'बाकी', next: 'अगली किस्त', week: 'इस सप्ताह', messages: 'संदेश', none: 'कोई नया संदेश नहीं', change: 'मुझे क्या मिले, बदलें', reply: 'जवाब दें', send: 'भेजें', receipts: 'रसीदें', save: 'सहेजें', days: ['', 'सोम', 'मंगल', 'बुध', 'गुरु', 'शुक्र', 'शनि'], topics: { timetable: 'समय-सारणी में बदलाव', fees: 'शुल्क', attendance: 'उपस्थिति', general: 'सामान्य सूचनाएँ' }, lang: 'भाषा', delayed: 'ईमेल में देरी: यहाँ दिखाया गया' },
+  en: { hello: 'Namaste', fees: 'Fees', paid: 'paid', due: 'due', next: 'Next instalment', week: 'This week', messages: 'Messages', none: 'No new messages', change: 'Change what I receive', reply: 'Reply', send: 'Send', receipts: 'Receipts', save: 'Save', days: ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], topics: { timetable: 'Timetable changes', fees: 'Fees', attendance: 'Attendance', general: 'General notices' }, lang: 'Language', delayed: 'Email delayed: shown here', payOnline: 'Pay online', instalment: 'Instalment', sandbox: 'Practice checkout: no real money moves. The office sees the payment like a real one.', paySuccess: 'Pay', payFail: 'Try a failed payment', paying: 'Paying…', paidMsg: (r: string) => `Paid. Receipt ${r} is in the fees card.`, failedMsg: 'The payment did not go through. Nothing was charged.' },
+  hi: { hello: 'नमस्ते', fees: 'शुल्क', paid: 'जमा', due: 'बाकी', next: 'अगली किस्त', week: 'इस सप्ताह', messages: 'संदेश', none: 'कोई नया संदेश नहीं', change: 'मुझे क्या मिले, बदलें', reply: 'जवाब दें', send: 'भेजें', receipts: 'रसीदें', save: 'सहेजें', days: ['', 'सोम', 'मंगल', 'बुध', 'गुरु', 'शुक्र', 'शनि'], topics: { timetable: 'समय-सारणी में बदलाव', fees: 'शुल्क', attendance: 'उपस्थिति', general: 'सामान्य सूचनाएँ' }, lang: 'भाषा', delayed: 'ईमेल में देरी: यहाँ दिखाया गया', payOnline: 'ऑनलाइन भुगतान', instalment: 'किस्त', sandbox: 'अभ्यास भुगतान: कोई असली पैसा नहीं जाता। कार्यालय इसे असली भुगतान की तरह देखता है।', paySuccess: 'भुगतान करें', payFail: 'असफल भुगतान आज़माएँ', paying: 'भुगतान हो रहा है…', paidMsg: (r: string) => `भुगतान हो गया। रसीद ${r} शुल्क कार्ड में है।`, failedMsg: 'भुगतान नहीं हुआ। कोई पैसा नहीं कटा।' },
 }
 const rupees = (p: number) => `₹${(p / 100).toLocaleString('en-IN')}`
 
@@ -32,6 +32,7 @@ export function Portal() {
   const [reply, setReply] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
+  const [pay, setPay] = useState<{ seq: number; order_id: string; amount_paise: number } | null>(null)
   const start = useCallback(() => {
     setFailed(null)
     api<typeof me>('/portal/me')
@@ -126,6 +127,21 @@ export function Portal() {
                   {t.next}: <span className="font-medium">{rupees(next.amount_paise - next.paid_paise)}</span> · {new Date(next.due_on).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' })}
                 </p>
               )}
+              {next && (
+                <button
+                  onClick={async () => {
+                    try {
+                      const o = await api<{ order_id: string; amount_paise: number }>(`/portal/children/${d.child.no}/pay`, { method: 'POST', body: { seq: next.seq } })
+                      setPay({ seq: next.seq, ...o })
+                    } catch (e) {
+                      say((e as Error).message)
+                    }
+                  }}
+                  className="mt-3 w-full rounded-full bg-leaf py-2.5 text-sm font-medium text-ink"
+                >
+                  {t.payOnline}
+                </button>
+              )}
               {fees.receipts.length > 0 && (
                 <p className="mt-2 font-mono text-xs text-mute">
                   {t.receipts}: {fees.receipts.map((r) => r.receipt_no).join(', ')}
@@ -160,6 +176,7 @@ export function Portal() {
       )}
       <AnimatePresence>
         {prefs && d && <Prefs d={d} t={t} onClose={() => setPrefs(false)} onSaved={(m) => (say(m), setPrefs(false), load())} />}
+        {pay && d && <Checkout order={pay} who={d.child.name} t={t} onClose={() => setPay(null)} onDone={(m) => (say(m), setPay(null), load())} />}
         {reply && d && <Reply no={d.child.no} noticeId={reply} t={t} onClose={() => setReply(null)} onSent={(m) => (say(m), setReply(null))} />}
         {toast && (
           <motion.p initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }} className="fixed inset-x-4 bottom-6 z-50 mx-auto max-w-md rounded-2xl bg-paper px-4 py-3 text-center text-sm text-ink">
@@ -186,7 +203,7 @@ function Card({ icon, title, children }: { icon?: React.ReactNode; title?: strin
 
 function Sheet({ onClose, children }: { onClose: () => void; children: React.ReactNode }) {
   return (
-    <motion.div className="fixed inset-0 z-40 flex items-end justify-center bg-ink/70 backdrop-blur-sm sm:items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
+    <motion.div className="fixed inset-0 z-[60] flex items-end justify-center bg-ink/70 backdrop-blur-sm sm:items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
       <motion.div onClick={(e) => e.stopPropagation()} initial={{ y: 300 }} animate={{ y: 0 }} exit={{ y: 300 }} transition={{ type: 'spring', stiffness: 260, damping: 28 }} className="relative w-full max-w-md rounded-t-3xl border hairline bg-ink-2 p-6 sm:rounded-3xl">
         <button onClick={onClose} className="absolute right-4 top-4 text-mute" aria-label="Close">
           <X size={18} />
@@ -259,6 +276,56 @@ function Reply({ no, noticeId, t, onClose, onSent }: { no: string; noticeId: str
       <button disabled={!text.trim()} onClick={send} className="mt-3 w-full rounded-full bg-coral py-3 font-medium text-ink disabled:opacity-40">
         {t.send}
       </button>
+    </Sheet>
+  )
+}
+
+/** The sandbox checkout: stands in for the payment provider's page (P1). */
+function Checkout({ order, who, t, onClose, onDone }: { order: { seq: number; order_id: string; amount_paise: number }; who: string; t: (typeof L)['en'] | (typeof L)['hi']; onClose: () => void; onDone: (m: string) => void }) {
+  const [busy, setBusy] = useState<'success' | 'failure' | null>(null)
+  const [done, setDone] = useState<{ outcome: string; message: string } | null>(null)
+  const complete = async (outcome: 'success' | 'failure') => {
+    setBusy(outcome)
+    try {
+      const r = await api<{ outcome: string; message: string; receipt: string | null }>(`/gateway-sandbox/orders/${order.order_id}/complete`, { method: 'POST', body: { outcome } })
+      // Shown in the guardian's language; other outcomes keep the office's wording.
+      setDone({ outcome: r.outcome, message: r.outcome === 'receipted' && r.receipt ? t.paidMsg(r.receipt) : r.outcome === 'failed' ? t.failedMsg : r.message })
+    } catch (e) {
+      setDone({ outcome: 'error', message: (e as Error).message })
+    } finally {
+      setBusy(null)
+    }
+  }
+  return (
+    <Sheet onClose={done ? () => onDone(done.message) : onClose}>
+      {!done ? (
+        <div className="space-y-4 text-center">
+          <p className="font-mono text-[11px] uppercase tracking-widest text-mute">
+            {t.instalment} {order.seq} · {who}
+          </p>
+          <motion.p initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="font-display text-5xl">
+            {rupees(order.amount_paise)}
+          </motion.p>
+          <p className="rounded-2xl bg-marigold/10 p-3 text-xs text-marigold">{t.sandbox}</p>
+          <button disabled={!!busy} onClick={() => complete('success')} className="relative w-full overflow-hidden rounded-full bg-leaf py-3 font-medium text-ink disabled:opacity-70">
+            {busy === 'success' && <motion.span className="absolute inset-y-0 left-0 bg-ink/15" initial={{ width: 0 }} animate={{ width: '100%' }} transition={{ duration: 1.2 }} />}
+            <span className="relative">{busy === 'success' ? t.paying : `${t.paySuccess} ${rupees(order.amount_paise)}`}</span>
+          </button>
+          <button disabled={!!busy} onClick={() => complete('failure')} className="text-xs text-mute underline">
+            {t.payFail}
+          </button>
+        </div>
+      ) : (
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-4 text-center">
+          <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 16 }} className={`mx-auto flex h-16 w-16 items-center justify-center rounded-full ${done.outcome === 'receipted' ? 'bg-leaf' : 'bg-coral'} text-ink`}>
+            {done.outcome === 'receipted' ? '✓' : <X size={24} />}
+          </motion.div>
+          <p className="text-sm">{done.message}</p>
+          <button onClick={() => onDone(done.message)} className="w-full rounded-full border hairline py-2.5 text-sm">
+            OK
+          </button>
+        </motion.div>
+      )}
     </Sheet>
   )
 }

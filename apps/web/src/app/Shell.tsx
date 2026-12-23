@@ -28,9 +28,9 @@ export const NAV = [
   { to: '/app/timetable', label: 'Timetable', icon: CalendarRange, hue: '#B79CFF', perms: ['timetable.read'] },
   { to: '/app/faculty', label: 'Faculty', icon: Users, hue: '#8EC5FF', perms: ['workload.read', 'workload.self'] },
   { to: '/app/parents', label: 'Guardians', icon: HeartHandshake, hue: '#FF5D5D', perms: ['guardian.portal', 'guardian_contact.read', 'notice.send'] },
-  { to: '/app/campus', label: 'Campus desk', icon: Building2, hue: '#FF8A5B', perms: ['booking.request', 'booking.approve'] },
+  { to: '/app/campus', label: 'Campus desk', icon: Building2, hue: '#FF8A5B', perms: ['booking.request', 'booking.approve', 'service.request'] },
   { to: '/app/policies', label: 'Policies', icon: BookOpenText, hue: '#FFD166', perms: ['policy.ask'] },
-  { to: '/app/placement', label: 'Placement', icon: Briefcase, hue: '#F78FB3', perms: ['placement.manage'] },
+  { to: '/app/placement', label: 'Placement', icon: Briefcase, hue: '#F78FB3', perms: ['placement.manage', 'placement.self', 'employer.approve'] },
   { to: '/app/setup', label: 'Setup', icon: Database, hue: '#3DDBD9', perms: ['masters.read', 'fee_plan.read'] },
   { to: '/app/admin', label: 'Admin & audit', icon: ShieldCheck, hue: '#8F93A3', perms: ['user.manage', 'audit.read'] },
 ] as { to: string; label: string; icon: typeof LayoutDashboard; hue: string; perms: string[] }[]

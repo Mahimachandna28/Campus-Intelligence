@@ -21,6 +21,9 @@ export function CommandPalette({ open, onClose, items }: { open: boolean; onClos
       { label: 'Import bank statement', hint: 'Finance', to: '/app/finance', hue: '#7EE081', kind: 'Action' },
       { label: 'Check timetable v4 for clashes', hint: 'Timetable', to: '/app/timetable', hue: '#B79CFF', kind: 'Action' },
       { label: 'Ask a policy question', hint: 'Campus Knowledge', to: '/app/policies', hue: '#FFD166', kind: 'Action' },
+      { label: 'Book a room', hint: 'Campus desk', to: '/app/campus', hue: '#FF8A5B', kind: 'Action' },
+      { label: 'Report a broken fan, leak or spark', hint: 'Campus desk · service request', to: '/app/campus', hue: '#FF8A5B', kind: 'Action' },
+      { label: 'Junior Database Assistant · shortlist', hint: 'Placement', to: '/app/placement', hue: '#F78FB3', kind: 'Record' },
     ],
     [items],
   )

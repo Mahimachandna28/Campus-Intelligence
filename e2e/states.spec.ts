@@ -18,6 +18,11 @@ const SCREENS: [string, string][] = [
   ['/app/parents', 'sanjay@guardian.example'],
   ['/app/setup', staff('alok')],
   ['/app/admin', staff('admin')],
+  ['/app/campus', staff('neha')],
+  ['/app/campus', staff('sunita')],
+  ['/app/placement', staff('vikram')],
+  ['/app/placement', 'aarav@student.example'],
+  ['/app/placement', staff('alok')],
 ]
 
 for (const [path, who] of SCREENS) {

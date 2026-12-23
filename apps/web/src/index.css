@@ -81,3 +81,8 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* The 15 minutes kept for cleaning after a booking. */
+.cleaning {
+  background: repeating-linear-gradient(135deg, color-mix(in oklab, var(--color-paper) 22%, transparent) 0 3px, transparent 3px 7px);
+}

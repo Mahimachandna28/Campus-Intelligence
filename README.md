@@ -30,7 +30,9 @@ npm run dev            # web app on http://localhost:5173
 ```
 
 Every seeded account uses the password `campus-demo-2026`. The sign-in page has a
-card for each demo role.
+card for each demo role. Phase 11 adds `sunita@malwainstitute.example` (campus
+administrator), `vikram@malwainstitute.example` (placement officer) and
+`aarav@student.example` (student STU-27-0001, the PRD's placement example D).
 
 ## Tests
 
@@ -314,6 +316,47 @@ model needs 30-day data retention; under zero data retention, set
 `AI_PROVIDER=demo` gives fixed sample readings, so the screens can be tried
 without a key; it is refused in production.
 
+## Campus desk (Phase 11, P1)
+
+Rooms, bookings and service requests (CI-M5, screen CI-S11 at `/app/campus`).
+
+- **Day view:** rooms down the side, 08:00 to 21:00 across. Classes from the published timetable show in lilac. Every booking is followed by 15 striped minutes for cleaning. Drag across a free part of a row to book it.
+- **Bookings:** the database refuses overlaps itself, with an exclusion constraint on the booking plus its cleaning time. A refusal says when the room is free and by how many minutes the request overlaps, and offers two ways out: the same room later, or the smallest other room that fits at the same time. For example, the Seminar Hall is blocked until 14:15, so the choices are the Seminar Hall from 14:15 or the Auditorium at 13:30. Classrooms are confirmed at once. Halls and labs wait for the campus administrator. A new timetable that takes a booked room marks that booking *at risk*.
+- **Service requests:** reported in three steps (place, problem, send). Fixed rules set the priority. A danger word such as spark, smoke or gas makes a request critical and shows the campus security number at once. The rules also set the response and resolution targets, counted in working hours (Monday to Saturday, 09:00 to 17:00) except for critical requests. A similar open request in the same place is offered to join instead of duplicating it. The administrator assigns a technician, starts work and marks it solved with a note. The person who reported it confirms, or reopens it within 3 days. Each request shows a line from Received to Solved and its full history.
+- **Privacy:** other people's booking purposes show as "Booked"; only the administrator sees them.
+
+## Campus Knowledge (Phase 11, P1)
+
+Answers from approved policies (CI-M6, screen CI-S7 at `/app/policies`).
+
+- **Only what you may read, valid today:** each policy version has an audience (student, guardian, staff) and dates. The search filters by role and date *before* it ranks, so a staff-only rule never reaches a student's prompt (T-14).
+- **Every sentence cites a source:** the model writes from the passages found and must give each sentence a source. A number in the answer must appear in the passage it cites; an answer that fails these checks is replaced by plain search results. Without AI, the matching sections are shown to read.
+- **Nothing invented:** a question with no matching passage gets "I could not find this in the approved policies" and the Registrar office contact (T-17). Questions about harassment, ragging, self-harm or an emergency get fixed phone numbers at once, without a model.
+- **Versions:** the registrar pastes a policy with numbered headings (`## 4.2 Refund after the course starts`); it is split into sections and saved as a draft. Approving it with a start date ends the previous version the day before.
+- **Feedback:** "Did this help?" on every answer. The registrar sees the questions asked, with the role but no names, and which ones found nothing (CSV too).
+
+## Placement (Phase 11, P1)
+
+Skills against openings, with consent (CI-M8, screen CI-S12 at `/app/placement`).
+
+- **A formula you can read:** points = weight × level ÷ 4 × trust (verified 1.0, the student's own statement 0.5), and match = Σ points ÷ Σ weights. Aarav has SQL 3/4 verified, Spreadsheet 4/4 verified, Python 2/4 stated and no customer communication, so he matches the Junior Database Assistant opening at (3 + 3 + 0.5 + 0) ÷ 10 = 65%. He sees "You have 2 of 2 required skills. To improve: Python".
+- **Consent first:** only students who agreed, until a date they choose, are matched, counted or shared. Withdrawing removes a student from every list at once.
+- **No proxies:** an opening cannot ask for photo, age, gender, religion or caste; the request is refused with the reason. Gender is kept only for the fairness totals, and two students with equal skills get the same match (T-19).
+- **Reasons:** every shortlist change needs a reason, which is kept. The fairness panel shows the shortlist rate by programme and gender, and flags a group far below the rest for a person to look into.
+- **Employers:** the registrar approves an employer before its openings are published. Sharing a shortlist sends only student number, name, programme, match and skills, and the date of each share is kept.
+
+## Online payment sandbox (Phase 11, P1)
+
+Guardians can pay the next instalment from the portal ("Pay online", in Hindi
+or English). In `GATEWAY_MODE=sandbox` (the default outside production) a
+practice checkout stands in for the provider. It signs its own event and sends
+it through the same webhook a real provider would use:
+
+- `POST /api/v1/payments/gateway/webhook` checks `x-gateway-signature: t=<unix>,v1=<HMAC-SHA256(secret, t + "." + body)>` before reading anything. A wrong signature, or an event older than 5 minutes, gets `401` and changes nothing (T-15).
+- An event ID seen before is answered and ignored.
+- The right amount makes a payment and a receipt at once. Any other amount is never receipted automatically; it waits in the accounts queue.
+- Set `GATEWAY_WEBHOOK_SECRET` to a long random value in production; the API refuses to start with the development default.
+
 ## Design language: "One Thread"
 
 Midnight ink and warm paper, marigold for the student record, teal for healthy flow,
@@ -336,11 +379,11 @@ repaired). Everything respects `prefers-reduced-motion`.
 - [x] Phase 8: live overview with stuck items and approvals for every office, invitation links, audit export
 - [x] Phase 9: AI gateway with versioned prompts, schema and business checks, daily rupee limit and a log of every call; Document Reader and Reply Sorter; AI use report
 - [x] Phase 10: P0 test map with every P0 test passing, browser journey, layout checks at three widths, error state on every screen
-- [ ] Phase 11: see the implementation plan
+- [x] Phase 11 (P1): Campus desk (rooms, bookings, service requests), Campus Knowledge (policy answers with sources), Placement (consented skill matching with reasons and fairness totals), online payment sandbox with signed webhooks
 
-Screens other than the overview, Admissions, Finance, Timetable, Faculty, Guardians, Setup and Admin & audit are animated placeholders that
-describe what each module will do. All data is illustrative seed data from the PRD
-case study.
+Every module in the PRD now has its screen. All data is illustrative seed data
+from the PRD case study. P1 tests T-14, T-15, T-17 and T-19 pass; T-22 (400
+users on the last application day) needs a load test that is not written yet.
 
 ## Ready for the student demonstration (PRD §18.1)
 
@@ -372,8 +415,8 @@ case study.
   `payment_needs_attention` event is raised for the finance team.
 - Statements are imported in one request (fine for a few thousand lines); the
   "Scoring N lines" bar is shown while it runs, not streamed from the server.
-- Payment gateway webhooks (PRD T-15, P1) are not built; payments arrive by
-  bank statement only.
+- Online payment is a sandbox: the signed webhook is real, but no payment
+  provider is connected yet.
 - The timetable checks one intake at a time; a teacher shared with another
   intake's timetable is not checked across both yet.
 - Generation runs inside the API process (polled for progress), so it is not
@@ -395,3 +438,11 @@ case study.
 - If more than one fee structure is approved for an intake, the offer form picks
   the newest; the registrar can change it.
 - A second factor for administrators is planned for the pilot stage (PRD §15.1).
+- Campus Knowledge finds passages by words (PostgreSQL full-text search with a
+  short synonym list), not by meaning. Policy text is pasted, not read from a
+  PDF, and contradictions between two policies are not detected.
+- Service requests cannot carry a photo yet, and technicians are records, not
+  users who sign in.
+- The guardian checkout shows its result in the guardian's language. Other
+  gateway messages are in English.
+- The load test for the last application day (PRD T-22) is not written yet.
