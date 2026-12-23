@@ -4,6 +4,7 @@ import { Check, Download, MessageCircle, PhoneOff, RefreshCw, ShieldCheck, Spark
 import { api } from '../../lib/api'
 import { useSession } from '../../lib/session'
 import { PreviewView, type Preview } from './Compose'
+import { LoadError } from '../../components/LoadError'
 
 type Notice = { id: string; title: string; topic: string; urgency: string; status: string; counts: Record<string, number>; source: string; created_at: string; version: number; sent_by: string | null }
 type Delivery = { id: string; status: string; reason: string | null; language: string; to_masked: string | null; guardian: string | null; student: string }
@@ -30,14 +31,19 @@ export function Notices({ toast }: { toast: (m: string) => void }) {
   const [items, setItems] = useState<Notice[]>([])
   const [open, setOpen] = useState<string | null>(null)
   const [detail, setDetail] = useState<{ notice: Notice; preview: Preview | null; deliveries: Delivery[] } | null>(null)
-  const load = useCallback(() => api<{ items: Notice[] }>('/notices').then((r) => setItems(r.items)), [])
+  const [failed, setFailed] = useState<string | null>(null)
+  const load = useCallback(() => api<{ items: Notice[] }>('/notices').then((r) => {
+        setItems(r.items)
+        setFailed(null)
+      })
+      .catch((e) => setFailed((e as Error).message)), [])
   useEffect(() => {
     load()
   }, [load])
   useEffect(() => {
     if (!open) return
     let alive = true
-    const tick = () => api<typeof detail>(`/notices/${open}`).then((d) => alive && setDetail(d))
+    const tick = () => api<typeof detail>(`/notices/${open}`).then((d) => alive && setDetail(d)).catch(() => {})
     tick()
     // While the worker sends, the counts move on screen.
     const t = setInterval(tick, 2500)
@@ -56,6 +62,7 @@ export function Notices({ toast }: { toast: (m: string) => void }) {
       toast((e as Error).message)
     }
   }
+  if (failed) return <LoadError message={failed} onRetry={load} />
   return (
     <div className="grid gap-4 lg:grid-cols-[380px_1fr]">
       <ul className="space-y-2">
@@ -146,7 +153,12 @@ export function Notices({ toast }: { toast: (m: string) => void }) {
 export function Conversations({ toast }: { toast: (m: string) => void }) {
   const [items, setItems] = useState<Conversation[]>([])
   const [text, setText] = useState<Record<string, string>>({})
-  const load = useCallback(() => api<{ items: Conversation[] }>('/conversations').then((r) => setItems(r.items)), [])
+  const [failed, setFailed] = useState<string | null>(null)
+  const load = useCallback(() => api<{ items: Conversation[] }>('/conversations').then((r) => {
+        setItems(r.items)
+        setFailed(null)
+      })
+      .catch((e) => setFailed((e as Error).message)), [])
   useEffect(() => {
     load()
   }, [load])
@@ -168,6 +180,7 @@ export function Conversations({ toast }: { toast: (m: string) => void }) {
       toast((e as Error).message)
     }
   }
+  if (failed) return <LoadError message={failed} onRetry={load} />
   if (!items.length) return <p className="rounded-2xl border hairline p-6 text-sm text-mute">No messages from guardians.</p>
   return (
     <ul className="grid gap-3 lg:grid-cols-2">
@@ -230,7 +243,17 @@ export function Guardians({ toast }: { toast: (m: string) => void }) {
   const { can } = useSession()
   const [items, setItems] = useState<Guardian[]>([])
   const [q, setQ] = useState('')
-  const load = useCallback(() => api<{ items: Guardian[] }>(`/guardians${q ? `?q=${encodeURIComponent(q)}` : ''}`).then((r) => setItems(r.items)), [q])
+  const [failed, setFailed] = useState<string | null>(null)
+  const load = useCallback(
+    () =>
+      api<{ items: Guardian[] }>(`/guardians${q ? `?q=${encodeURIComponent(q)}` : ''}`)
+        .then((r) => {
+          setItems(r.items)
+          setFailed(null)
+        })
+        .catch((e) => setFailed((e as Error).message)),
+    [q],
+  )
   useEffect(() => {
     const t = setTimeout(load, 200)
     return () => clearTimeout(t)
@@ -243,6 +266,7 @@ export function Guardians({ toast }: { toast: (m: string) => void }) {
       toast((e as Error).message)
     }
   }
+  if (failed) return <LoadError message={failed} onRetry={load} />
   return (
     <div>
       <div className="mb-3 flex items-center gap-2">

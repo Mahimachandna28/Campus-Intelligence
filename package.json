@@ -13,6 +13,11 @@
     "dev:worker": "npm run worker -w @ci/api",
     "db:setup": "npm run db:setup -w @ci/api",
     "seed": "npm run seed -w @ci/api",
-    "test": "npm run test -w @ci/api"
+    "test": "npm run test -w @ci/api",
+    "e2e": "playwright test -c e2e/playwright.config.ts",
+    "test:p0": "npm run test:p0 -w @ci/api"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.63.0"
   }
 }

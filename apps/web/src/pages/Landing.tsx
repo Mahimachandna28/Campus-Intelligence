@@ -50,7 +50,7 @@ export default function Landing() {
               </span>
               Institutional Intelligence · v1.0
             </motion.p>
-            <KineticText lines={['One student.', 'One record.', 'Every office.']} accent={[1]} className="text-[15vw] leading-[0.9] tracking-tight md:text-[9.5vw]" delay={0.15} />
+            <KineticText as="h1" lines={['One student.', 'One record.', 'Every office.']} accent={[1]} className="text-[15vw] leading-[0.9] tracking-tight md:text-[9.5vw]" delay={0.15} />
             <div className="mt-10 flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
               <motion.p initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.8, duration: 0.8 }} className="max-w-md text-lg text-paper/70">
                 Admissions, fees, timetable, faculty, guardians and placement — working on the same record, so nobody types Riya&rsquo;s name twice.

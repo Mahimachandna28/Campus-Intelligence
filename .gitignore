@@ -4,3 +4,5 @@ dist
 *.tsbuildinfo
 .DS_Store
 .storage
+test-results/
+playwright-report/

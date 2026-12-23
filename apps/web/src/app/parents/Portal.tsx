@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useCallback, useEffect, useState } from 'react'
+import { LoadError } from '../../components/LoadError'
 import { Bell, CalendarDays, ChevronDown, IndianRupee, MessageSquare, Settings2, X } from 'lucide-react'
 import { api, newIdempotencyKey } from '../../lib/api'
 
@@ -30,13 +31,18 @@ export function Portal() {
   const [prefs, setPrefs] = useState(false)
   const [reply, setReply] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
-  useEffect(() => {
-    api<typeof me>('/portal/me').then((m) => {
-      setMe(m)
-      setNo(m!.children[0]?.no ?? null)
-    })
+  const [failed, setFailed] = useState<string | null>(null)
+  const start = useCallback(() => {
+    setFailed(null)
+    api<typeof me>('/portal/me')
+      .then((m) => {
+        setMe(m)
+        setNo(m!.children[0]?.no ?? null)
+      })
+      .catch((e) => setFailed((e as Error).message))
   }, [])
-  const load = useCallback(() => (no ? api<Detail>(`/portal/children/${no}`).then(setD) : undefined), [no])
+  useEffect(start, [start])
+  const load = useCallback(() => (no ? api<Detail>(`/portal/children/${no}`).then(setD).catch((e) => setFailed((e as Error).message)) : undefined), [no])
   useEffect(() => {
     load()
   }, [load])
@@ -44,6 +50,12 @@ export function Portal() {
     setToast(m)
     setTimeout(() => setToast(null), 3500)
   }
+  if (failed && (!me || !d))
+    return (
+      <div className="mx-auto max-w-md">
+        <LoadError message={failed} onRetry={() => (me ? load() : start())} />
+      </div>
+    )
   if (!me) return <div className="mx-auto h-64 max-w-md animate-pulse rounded-3xl bg-ink-2" />
   const t = L[d?.language ?? me.language]
   if (!me.children.length) return <p className="mx-auto max-w-md rounded-3xl border hairline p-6 text-center text-mute">The office has not linked a student to your account yet.</p>
@@ -57,7 +69,7 @@ export function Portal() {
     <div className="mx-auto max-w-md space-y-4 pb-10">
       <header>
         <p className="text-sm text-coral">{t.hello}</p>
-        <h2 className="font-display text-3xl">{me.full_name}</h2>
+        <h1 className="font-display text-3xl">{me.full_name}</h1>
       </header>
       {me.children.length > 1 && (
         <div className="flex gap-2 overflow-x-auto">

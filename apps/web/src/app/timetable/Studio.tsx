@@ -4,6 +4,7 @@ import { AlertTriangle, CheckCircle2, Columns2, FilePlus2, Lock, Send, Sparkles,
 import { api, ApiError, newIdempotencyKey } from '../../lib/api'
 import { Grid } from './Grid'
 import { CompareModal, Modal, RepairModal } from './Modals'
+import { LoadError } from '../../components/LoadError'
 import type { Lens, Meeting, View } from './types'
 
 type Gen = { running: boolean; placed: number; total: number; message: string; result?: { message: string } | null; error?: string | null }
@@ -40,9 +41,14 @@ export function Studio() {
       setLens((cur) => cur ?? { kind: 'section', id: v.sections.find((s) => s.code.endsWith('B'))?.id ?? v.sections[0]?.id })
     } else setView(null)
   }, [])
-  useEffect(() => {
-    load().catch((e) => say((e as Error).message, true))
+  const [failed, setFailed] = useState<string | null>(null)
+  const start = useCallback(() => {
+    setFailed(null)
+    load().catch((e) => setFailed((e as Error).message))
   }, [load])
+  useEffect(() => {
+    start()
+  }, [start])
 
   // Possible cells for the chosen meeting (§6.2 J).
   useEffect(() => {
@@ -120,6 +126,7 @@ export function Studio() {
     }
   }
 
+  if (failed && !list) return <LoadError message={failed} onRetry={start} />
   if (!list) return <div className="h-96 animate-pulse rounded-3xl bg-ink-2" />
   if (!view || !lens)
     return (
@@ -207,7 +214,7 @@ export function Studio() {
         )}
       </AnimatePresence>
 
-      <div className="grid gap-4 xl:grid-cols-[1fr_340px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <div className="flex rounded-full border hairline p-1">

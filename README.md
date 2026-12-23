@@ -41,6 +41,34 @@ npm test
 The API tests run against a real PostgreSQL database called `campus_test`, which is
 rebuilt on every run. CI runs the same tests on every push.
 
+### The PRD's P0 tests
+
+```bash
+npm run test:p0
+```
+
+This prints the test map of PRD §17: each P0 row (T-01 … T-21), the test that
+covers it, and the P1 rows still open. It then runs only those tests. Every P0
+test carries its ID in its title, so `npx vitest run -t "T-09"` runs one of them.
+The command fails if a P0 row has no test.
+
+### Browser tests
+
+```bash
+npm run e2e
+```
+
+These run against the running app (API, worker and web, as in "Run it") and
+change data, so start from a fresh seed. Playwright needs its browser once:
+`npx playwright install chromium`.
+
+- `e2e/journey.spec.ts` follows Riya through the screens, each step by the person whose job it is. Ritu verifies her last document, checks eligibility and recommends her. Dr. Trivedi offers a seat in DCA-B with MERIT-10. Farida matches the ₹28,600 UPI line by hand. The worker enrols her. Manoj repairs the timetable to 0 hard conflicts and submits it, and Dr. Trivedi publishes it.
+- `e2e/layout.spec.ts` opens every screen at 390, 768 and 1440 pixels. Each must show its heading, raise no script error and never scroll sideways.
+- `e2e/states.spec.ts` makes the API fail and checks that every screen says so, with a way to try again.
+
+CI runs all three on a fresh database (`e2e` job). On a failure it keeps the
+screenshots and server logs.
+
 ## Layout
 
 | Path | What |
@@ -49,6 +77,7 @@ rebuilt on every run. CI runs the same tests on every push.
 | `apps/api` | Fastify API, SQL migrations, background worker |
 | `apps/api/migrations` | Numbered SQL files, applied in order and never edited afterwards |
 | `apps/api/test` | API tests (Vitest) |
+| `e2e` | Browser tests (Playwright) |
 | `docker-compose.yml` | Postgres 16 with pgvector, MinIO, Mailpit |
 
 ## Foundations (Phase 1)
@@ -306,11 +335,26 @@ repaired). Everything respects `prefers-reduced-motion`.
 - [x] Phase 7: ParentConnect: recipients with reasons, opt-in consent history, Hindi and English, preview, approval for large or urgent notices, delivery worker with quiet hours and a weekly limit, guardian portal, replies
 - [x] Phase 8: live overview with stuck items and approvals for every office, invitation links, audit export
 - [x] Phase 9: AI gateway with versioned prompts, schema and business checks, daily rupee limit and a log of every call; Document Reader and Reply Sorter; AI use report
-- [ ] Phases 10–11: see the implementation plan
+- [x] Phase 10: P0 test map with every P0 test passing, browser journey, layout checks at three widths, error state on every screen
+- [ ] Phase 11: see the implementation plan
 
 Screens other than the overview, Admissions, Finance, Timetable, Faculty, Guardians, Setup and Admin & audit are animated placeholders that
 describe what each module will do. All data is illustrative seed data from the PRD
 case study.
+
+## Ready for the student demonstration (PRD §18.1)
+
+- [x] Works at 390, 768 and 1440 pixels (`e2e/layout.spec.ts`)
+- [x] Each demo role sees only what its role allows (`permissions`, `overview`, `tenancy` tests)
+- [x] Records are in PostgreSQL and survive a restart
+- [x] Enquiry to timetable end to end (`e2e/journey.spec.ts`, `case-study` test)
+- [x] Riya's plan is ₹57,200 in ₹28,600, ₹14,300 and ₹14,300, and the timetable has no hard conflict
+- [x] AI output is checked against a schema; an invalid output goes back to a person, on screen
+- [x] Loading, empty and error states (`e2e/states.spec.ts`)
+- [x] Audit history of who did what and when (Admin & audit)
+- [x] All P0 tests pass (`npm run test:p0`)
+- [x] Setup from this README, with seed data in one command (`npm run seed`)
+- [x] Known limitations are written down (below)
 
 ## Known limitations
 

@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
+import { LoadError } from '../../components/LoadError'
 import { CalendarCheck2, Check, Undo2 } from 'lucide-react'
 import { api } from '../../lib/api'
 import { DAY, hueOf, type View } from './types'
@@ -14,7 +15,14 @@ export function Approvals() {
   const [note, setNote] = useState('')
   const [done, setDone] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const load = () => api<{ items: Item[] }>('/timetable-approvals').then((r) => setItems(r.items))
+  const [failed, setFailed] = useState<string | null>(null)
+  const load = () =>
+    api<{ items: Item[] }>('/timetable-approvals')
+      .then((r) => {
+        setItems(r.items)
+        setFailed(null)
+      })
+      .catch((e) => setFailed((e as Error).message))
   useEffect(() => {
     load()
   }, [])
@@ -29,6 +37,7 @@ export function Approvals() {
       setError((e as Error).message)
     }
   }
+  if (failed && !items) return <LoadError message={failed} onRetry={load} />
   if (!items) return <div className="h-60 animate-pulse rounded-3xl bg-ink-2" />
   return (
     <div className="space-y-4">
@@ -88,9 +97,13 @@ type Mine = { published: { number: number; intake: string }[]; meetings: { id: s
 /** A teacher's or student's week: always the published version (AC4). */
 export function MyWeek() {
   const [me, setMe] = useState<Mine | null>(null)
-  useEffect(() => {
-    api<Mine>('/me/timetable').then(setMe)
-  }, [])
+  const [failed, setFailed] = useState<string | null>(null)
+  const load = () => {
+    setFailed(null)
+    api<Mine>('/me/timetable').then(setMe).catch((e) => setFailed((e as Error).message))
+  }
+  useEffect(load, [])
+  if (failed) return <LoadError message={failed} onRetry={load} />
   if (!me) return <div className="h-60 animate-pulse rounded-3xl bg-ink-2" />
   if (!me.meetings.length) return <p className="rounded-3xl border hairline bg-ink-2 p-10 text-center text-mute">No published timetable has classes for you yet.</p>
   const days = [...new Set(me.meetings.map((m) => m.day))].sort()

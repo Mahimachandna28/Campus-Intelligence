@@ -5,7 +5,7 @@ import { useEffect, useRef } from 'react'
  * Display headline whose letters swell and soften as the pointer comes near
  * (Fraunces variable axes: weight, SOFT, WONK). Lines rise in on mount.
  */
-export function KineticText({ lines, className = '', delay = 0, accent = [] as number[] }: { lines: string[]; className?: string; delay?: number; accent?: number[] }) {
+export function KineticText({ lines, className = '', delay = 0, accent = [] as number[], as: Tag = 'div' }: { lines: string[]; className?: string; delay?: number; accent?: number[]; as?: 'div' | 'h1' | 'h2' }) {
   const root = useRef<HTMLDivElement>(null)
   const reduce = useReducedMotion()
 
@@ -42,14 +42,14 @@ export function KineticText({ lines, className = '', delay = 0, accent = [] as n
 
   let n = 0
   return (
-    <div ref={root} className={`font-display ${className}`} aria-label={lines.join(' ')}>
+    <Tag ref={root as React.RefObject<HTMLHeadingElement & HTMLDivElement>} className={`font-display ${className}`} aria-label={lines.join(' ')}>
       {lines.map((line, li) => (
-        <div key={li} className="overflow-hidden pb-[0.08em]" aria-hidden>
-          <motion.div
+        <span key={li} className="block overflow-hidden pb-[0.08em]" aria-hidden>
+          <motion.span
             initial={{ y: '110%', rotate: 4 }}
             animate={{ y: '0%', rotate: 0 }}
             transition={{ delay: delay + li * 0.12, duration: 1.1, ease: [0.16, 1, 0.3, 1] }}
-            className={`origin-left whitespace-nowrap ${accent.includes(li) ? 'italic text-marigold' : ''}`}
+            className={`block origin-left whitespace-nowrap ${accent.includes(li) ? 'italic text-marigold' : ''}`}
           >
             {line.split('').map((ch) => {
               n++
@@ -59,9 +59,9 @@ export function KineticText({ lines, className = '', delay = 0, accent = [] as n
                 </span>
               )
             })}
-          </motion.div>
-        </div>
+          </motion.span>
+        </span>
       ))}
-    </div>
+    </Tag>
   )
 }

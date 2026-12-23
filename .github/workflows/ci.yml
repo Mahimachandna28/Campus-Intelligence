@@ -38,3 +38,47 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build -w @ci/web
+
+  # PRD §17 and §18.1: Riya's journey through the screens, every screen at
+  # 390, 768 and 1440 pixels, and the error state of each screen.
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: campus
+          POSTGRES_PASSWORD: campus
+          POSTGRES_DB: campus
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U campus"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      AI_PROVIDER: demo
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run db:setup
+      - run: npm run seed
+      - name: Start the API, the worker and the web app
+        run: |
+          nohup npm run dev:api > api.log 2>&1 &
+          nohup npm run dev:worker > worker.log 2>&1 &
+          nohup npm run dev > web.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:4000/api/v1/health && curl -sf http://localhost:5173/ > /dev/null && exit 0; sleep 2; done
+          cat api.log web.log; exit 1
+      - run: npm run e2e
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright
+          path: |
+            test-results
+            playwright-report
+            *.log

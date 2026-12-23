@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useMemo, useState } from 'react'
+import { LoadError } from '../../components/LoadError'
 import { AlertTriangle, ArrowLeft, ArrowRight, CheckCircle2, Languages, Send, Users } from 'lucide-react'
 import { api, newIdempotencyKey } from '../../lib/api'
 
@@ -34,13 +35,18 @@ export function Compose({ onSent }: { onSent: (msg: string) => void }) {
   const [p, setP] = useState<Preview | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  useEffect(() => {
-    api<{ items: Template[] }>('/notice-templates').then((r) => setTemplates(r.items))
-    api<{ sections: Section[] }>('/notices/audiences').then((r) => {
-      setSections(r.sections)
-      setPicked(r.sections.filter((s) => s.code.endsWith('B')).map((s) => s.id).slice(0, 1))
-    })
-  }, [])
+  const [failed, setFailed] = useState<string | null>(null)
+  const start = () => {
+    setFailed(null)
+    Promise.all([api<{ items: Template[] }>('/notice-templates'), api<{ sections: Section[] }>('/notices/audiences')])
+      .then(([t, a]) => {
+        setTemplates(t.items)
+        setSections(a.sections)
+        setPicked(a.sections.filter((s) => s.code.endsWith('B')).map((s) => s.id).slice(0, 1))
+      })
+      .catch((e) => setFailed((e as Error).message))
+  }
+  useEffect(start, [])
   const codes = [...new Set(templates.map((t) => t.code))]
   const tpl = templates.filter((t) => t.code === code)
   const topic = tpl[0]?.topic ?? 'general'
@@ -77,6 +83,7 @@ export function Compose({ onSent }: { onSent: (msg: string) => void }) {
     }
   }
 
+  if (failed) return <LoadError message={failed} onRetry={start} />
   return (
     <div className="max-w-4xl">
       <ol className="mb-6 flex items-center gap-2">
