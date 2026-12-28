@@ -357,6 +357,18 @@ it through the same webhook a real provider would use:
 - The right amount makes a payment and a receipt at once. Any other amount is never receipted automatically; it waits in the accounts queue.
 - Set `GATEWAY_WEBHOOK_SECRET` to a long random value in production; the API refuses to start with the development default.
 
+## Deploy on Vercel
+
+The whole system runs on one Vercel project: the web app as static files, the API as one Node function (`apps/api/src/vercel.ts`), and PostgreSQL from Neon (added from the Vercel Marketplace, which sets `DATABASE_URL` and `DATABASE_URL_UNPOOLED`).
+
+- `node scripts/vercel-build.mjs` (the build command in `vercel.json`) builds the web app, migrates the database, lets the `campus_app` role sign in with `APP_DB_PASSWORD`, loads the demo data once into an empty database (only with `DEMO_SITE=true`), and bundles the API.
+- No process runs between requests, so the worker loop is replaced: pending events and jobs run right after each request that changes something, and a daily cron (`/api/v1/cron/tick`, protected by `CRON_SECRET`) catches what is left, such as notices held for quiet hours.
+- Uploaded files are kept in PostgreSQL (`STORAGE_BACKEND=db`), behind the same signed links.
+- Timetable generation runs inside the request (at most 40 seconds) and its result is kept with the version.
+- `DEMO_SITE=true` marks a public demonstration with fictional data: it shows the mobile verification code on screen and allows the sample AI provider. Turn it off, and set `ANTHROPIC_API_KEY` with `AI_PROVIDER=claude`, for real use.
+- Other settings: `NODE_ENV=production`, `COOKIE_SECURE=true`, `WEB_ORIGIN` (the site address; each deployment's own address is also accepted), `GATEWAY_MODE=sandbox`, and random `FILE_SIGNING_SECRET` and `GATEWAY_WEBHOOK_SECRET`.
+- Limits: rate limits are counted per function instance, and Hobby plans run the cron once a day.
+
 ## Design language: "One Thread"
 
 Midnight ink and warm paper, marigold for the student record, teal for healthy flow,
