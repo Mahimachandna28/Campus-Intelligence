@@ -94,7 +94,7 @@ export async function publicRoutes(app: FastifyInstance) {
       const code = String(randomInt(0, 1_000_000)).padStart(6, '0')
       const row = (await db.query(`INSERT INTO mobile_verification (mobile, code_hash, expires_at) VALUES ($1, 'pending', now() + make_interval(mins => $2)) RETURNING id`, [mobile, CODE_MINUTES])).rows[0]
       await db.query(`UPDATE mobile_verification SET code_hash = $2 WHERE id = $1`, [row.id, sha(`${row.id}:${code}`)])
-      return { sent: true, expires_in: CODE_MINUTES * 60, ...(config.NODE_ENV !== 'production' ? { dev_code: code } : {}) }
+      return { sent: true, expires_in: CODE_MINUTES * 60, ...(config.NODE_ENV !== 'production' || config.DEMO_SITE ? { dev_code: code } : {}) }
     })
   })
 

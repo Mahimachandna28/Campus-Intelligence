@@ -6,3 +6,6 @@ dist
 .storage
 test-results/
 playwright-report/
+
+# Vercel build output
+.vercel/

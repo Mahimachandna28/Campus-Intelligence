@@ -18,6 +18,7 @@
     "test:p0": "npm run test:p0 -w @ci/api"
   },
   "devDependencies": {
-    "@playwright/test": "^1.63.0"
+    "@playwright/test": "^1.63.0",
+    "esbuild": "^0.28.2"
   }
 }

@@ -22,6 +22,8 @@ export const csrfPlugin = fp(async (app) => {
       if (config.NODE_ENV === 'production') throw forbidden('Requests must come from the web application.')
       return
     }
-    if (!allowed.has(origin)) throw forbidden('Requests must come from the web application.')
+    // The site's own address is always allowed: on Vercel every deployment has its own URL.
+    const self = `${req.headers['x-forwarded-proto'] === 'http' ? 'http' : 'https'}://${req.headers['x-forwarded-host'] ?? req.headers.host}`
+    if (!allowed.has(origin) && !(config.NODE_ENV === 'production' && origin === self)) throw forbidden('Requests must come from the web application.')
   })
 })

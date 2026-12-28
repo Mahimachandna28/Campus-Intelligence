@@ -172,18 +172,21 @@ export async function timetableRoutes(app: FastifyInstance) {
     if (running.get(id) && !running.get(id)!.done && !running.get(id)!.error) throw conflict('GENERATING', 'This version is already being generated.')
     const job = { progress: { placed: 0, total: prep.total, steps: 0 }, cancel: false, started: Date.now() } as NonNullable<ReturnType<typeof running.get>>
     running.set(id, job)
-    void (async () => {
+    // On Vercel nothing runs after the response, and the next request may reach another
+    // instance: generate within this request and keep the result in the database.
+    const serverless = !!process.env.VERCEL
+    const work = (async () => {
       try {
         const out = await generate(prep.ix, {
           locked: prep.locked,
           published: prep.pubMs,
-          deadlineMs: body.max_seconds * 1000,
+          deadlineMs: Math.min(body.max_seconds, serverless ? 40 : 60) * 1000,
           newId,
           cancelled: () => job.cancel,
           onProgress: async (p) => {
             job.progress = p
             // Paced a little so people can follow it; a real run of hundreds of meetings needs no pacing.
-            await new Promise((r) => setTimeout(r, Math.max(2, Math.round(900 / Math.max(1, p.total)))))
+            if (!serverless) await new Promise((r) => setTimeout(r, Math.max(2, Math.round(900 / Math.max(1, p.total)))))
           },
         })
         job.done = await withTx(ctx, async (db) => {
@@ -191,30 +194,40 @@ export async function timetableRoutes(app: FastifyInstance) {
           if (v.status !== 'draft' || v.version !== seen) return { stopped: 'stale', message: 'The draft changed while generating; nothing was saved.' }
           const rev = await bump(db, v)
           await saveMeetings(db, v, out.meetings, rev)
-          await db.query(`UPDATE timetable_version SET generation = $2 WHERE id = $1`, [id, JSON.stringify({ steps: out.steps, stopped: out.stopped, placed: out.meetings.length, at: new Date().toISOString() })])
           const r = await recheck(db, { ...v, version: rev })
           await audit(db, 'timetable.generate', { type: 'timetable_version', id }, { after: { placed: out.meetings.length, unplaced: out.unplaced.length, stopped: out.stopped, hard: r.hard.length } })
           const what = out.stopped === 'done' ? 'Generated' : out.stopped === 'cancelled' ? 'Stopped; the best draft so far is kept' : 'Stopped at the time limit; the best draft is kept'
+          const message = `${what}. ${out.meetings.length} meetings placed, ${r.hard.length} hard conflicts${out.unplaced.length ? `, not placed: ${out.unplaced.map((u) => u.label).join(', ')}` : ''}.`
+          await db.query(`UPDATE timetable_version SET generation = $2 WHERE id = $1`, [
+            id,
+            JSON.stringify({ steps: out.steps, stopped: out.stopped, placed: out.meetings.length, at: new Date().toISOString(), message, hard_conflicts: r.hard.length, version: rev }),
+          ])
           return {
             stopped: out.stopped,
             placed: out.meetings.length,
             unplaced: out.unplaced,
             hard_conflicts: r.hard.length,
             version: rev,
-            message: `${what}. ${out.meetings.length} meetings placed, ${r.hard.length} hard conflicts${out.unplaced.length ? `, not placed: ${out.unplaced.map((u) => u.label).join(', ')}` : ''}.`,
+            message,
           }
         })
       } catch (e) {
         job.error = (e as Error).message
       }
     })()
-    return reply.code(202).send({ running: true, total: prep.total, message: `Placing meetings: 0 of ${prep.total}` })
+    if (serverless) await work
+    return reply.code(202).send({ running: !serverless, total: prep.total, message: `Placing meetings: 0 of ${prep.total}` })
   })
 
   app.get('/api/v1/timetables/:id/generation', { config: { access: 'timetable.draft' } }, async (req) => {
     const { id } = Id.parse(req.params)
     const job = running.get(id)
-    if (!job) return { running: false }
+    if (!job) {
+      // Another instance ran it (Vercel): the last result is kept with the version for a few minutes.
+      const g = await withTx(req.ctx(), async (db) => (await db.query(`SELECT generation FROM timetable_version WHERE id = $1`, [id])).rows[0]?.generation)
+      if (g?.message && Date.now() - new Date(g.at).getTime() < 5 * 60_000) return { running: false, placed: g.placed, total: g.placed, message: g.message, result: g, error: null }
+      return { running: false }
+    }
     return {
       running: !job.done && !job.error,
       placed: job.progress.placed,

@@ -15,6 +15,16 @@ const Env = z.object({
   WEB_ORIGIN: z.string().default('http://localhost:5173'),
   // Uploaded documents. A folder in development; S3-compatible storage later.
   STORAGE_DIR: z.string().default('.storage'),
+  // disk: files in STORAGE_DIR. db: files in PostgreSQL, for hosts without a lasting disk (Vercel).
+  STORAGE_BACKEND: z.enum(['disk', 'db']).default('disk'),
+  // A public demonstration with fictional data only: shows the mobile code on screen and allows the sample AI provider.
+  DEMO_SITE: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
+  // Hosted databases give one owner URL; the app role's URL is built from it with this password.
+  APP_DB_PASSWORD: z.string().regex(/^[A-Za-z0-9]{24,}$/).optional(),
+  // A direct (unpooled) owner connection for migrations, if the host gives one.
+  DATABASE_URL_UNPOOLED: z.string().optional(),
+  // Vercel Cron sends it as a bearer token.
+  CRON_SECRET: z.string().min(16).optional(),
   // Signs short-lived file links. Must be set to a long random value in production.
   FILE_SIGNING_SECRET: z.string().min(16).default('dev-only-file-signing-secret'),
   // Email (PRD §6.3): smtp://host:port, e.g. Mailpit at smtp://localhost:1025. Unset: written to the log.
@@ -35,7 +45,13 @@ const Env = z.object({
 })
 
 export const config = Env.parse(process.env)
-if (config.NODE_ENV === 'production' && config.AI_PROVIDER === 'demo') throw new Error('AI_PROVIDER=demo gives sample readings and is not allowed in production.')
+if (config.APP_DB_PASSWORD && !process.env.APP_DATABASE_URL) {
+  const u = new URL(config.DATABASE_URL)
+  u.username = 'campus_app'
+  u.password = config.APP_DB_PASSWORD
+  config.APP_DATABASE_URL = u.toString()
+}
+if (config.NODE_ENV === 'production' && config.AI_PROVIDER === 'demo' && !config.DEMO_SITE) throw new Error('AI_PROVIDER=demo gives sample readings and is not allowed in production.')
 if (config.NODE_ENV === 'production' && config.FILE_SIGNING_SECRET.startsWith('dev-only')) {
   throw new Error('Set FILE_SIGNING_SECRET in production.')
 }

@@ -2,6 +2,7 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypt
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { config } from '../config.js'
+import { ownerPool } from '../db/pool.js'
 import { unprocessable } from './errors.js'
 
 /**
@@ -38,12 +39,24 @@ export async function putFile(buf: Buffer) {
   const mime = detectType(buf)
   const id = randomBytes(21).toString('hex').slice(0, 42)
   const key = `${id.slice(0, 2)}/${id.slice(2)}`
-  await mkdir(join(root(), id.slice(0, 2)), { recursive: true })
-  await writeFile(pathFor(key), buf, { flag: 'wx' })
+  pathFor(key)
+  if (config.STORAGE_BACKEND === 'db') {
+    // Owner connection: the table is not granted to the application role, as files on disk are not.
+    await ownerPool.query(`INSERT INTO stored_file (key, mime, bytes) VALUES ($1, $2, $3)`, [key, mime, buf])
+  } else {
+    await mkdir(join(root(), id.slice(0, 2)), { recursive: true })
+    await writeFile(pathFor(key), buf, { flag: 'wx' })
+  }
   return { key, mime, size: buf.length, sha256: createHash('sha256').update(buf).digest('hex') }
 }
 
-export const getFile = (key: string) => readFile(pathFor(key))
+export async function getFile(key: string): Promise<Buffer> {
+  if (config.STORAGE_BACKEND !== 'db') return readFile(pathFor(key))
+  pathFor(key)
+  const row = (await ownerPool.query(`SELECT bytes FROM stored_file WHERE key = $1`, [key])).rows[0]
+  if (!row) throw Object.assign(new Error('file not found'), { code: 'ENOENT' })
+  return row.bytes
+}
 
 const sign = (key: string, mime: string, exp: number) => createHmac('sha256', config.FILE_SIGNING_SECRET).update(`${key}|${mime}|${exp}`).digest('base64url')
 
