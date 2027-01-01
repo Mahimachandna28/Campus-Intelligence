@@ -359,6 +359,8 @@ it through the same webhook a real provider would use:
 
 ## Deploy on Vercel
 
+Live demonstration: https://campus-intelligence-mu.vercel.app (demo logins below, password `campus-demo-2026`). Functions run in Singapore (sin1), beside the Neon database.
+
 The whole system runs on one Vercel project: the web app as static files, the API as one Node function (`apps/api/src/vercel.ts`), and PostgreSQL from Neon (added from the Vercel Marketplace, which sets `DATABASE_URL` and `DATABASE_URL_UNPOOLED`).
 
 - `node scripts/vercel-build.mjs` (the build command in `vercel.json`) builds the web app, migrates the database, lets the `campus_app` role sign in with `APP_DB_PASSWORD`, loads the demo data once into an empty database (only with `DEMO_SITE=true`), and bundles the API.
