@@ -1,7 +1,8 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { waitUntil } from '@vercel/functions'
+import { attachDatabasePool, waitUntil } from '@vercel/functions'
 import { buildApp } from './app.js'
 import { config } from './config.js'
+import { appPool, ownerPool } from './db/pool.js'
 import { systemUser } from './db/system-user.js'
 import { unauthorized } from './lib/errors.js'
 import { sweepExpiredHolds } from './modules/admissions/offers.js'
@@ -16,6 +17,20 @@ import { recoverStuckJobs, tick } from './worker/worker.js'
  * such as a notice held for quiet hours.
  */
 const SAFE = new Set(['GET', 'HEAD', 'OPTIONS'])
+// Releases idle connections before Vercel pauses the function, so none is dead on the next request.
+attachDatabasePool(appPool)
+attachDatabasePool(ownerPool)
+
+const dropped = (e: unknown) => /Connection terminated|ECONNRESET|connection.*closed|terminating connection/i.test((e as Error)?.message ?? '')
+/** One retry when a connection dropped while the function was paused. */
+async function retrying<T>(fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn()
+  } catch (e) {
+    if (!dropped(e)) throw e
+    return fn()
+  }
+}
 let draining: Promise<void> | null = null
 let lastSweep = 0
 
@@ -25,11 +40,11 @@ async function drain(): Promise<void> {
     try {
       if (Date.now() - lastSweep > 5 * 60_000) {
         lastSweep = Date.now()
-        await recoverStuckJobs()
-        await sweepExpiredHolds(systemUser)
+        await retrying(() => recoverStuckJobs())
+        await retrying(() => sweepExpiredHolds(systemUser))
       }
       // At most a few rounds, well inside the function's time limit.
-      for (let i = 0; i < 15 && (await tick()); i++);
+      for (let i = 0; i < 15 && (await retrying(() => tick())); i++);
     } catch (e) {
       console.error('background work failed', e)
     } finally {
